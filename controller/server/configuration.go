@@ -7,12 +7,28 @@ import (
 	"emperror.dev/errors"
 	"github.com/apex/log"
 	"protoxon.com/sls/controller/blueprint"
+	"protoxon.com/sls/controller/config"
 	"protoxon.com/sls/controller/environment"
 	"protoxon.com/sls/controller/models"
 	"protoxon.com/sls/controller/software"
 	"protoxon.com/sls/internal/api"
 	"protoxon.com/sls/internal/process"
 )
+
+func requireMinecraftEULA(bp *blueprint.Blueprint, swr *software.Registry, overrides *models.ServerOverrides) error {
+	if swr == nil {
+		return nil
+	}
+	id, _, _ := softwareChoice(bp, overrides)
+	if id == "" {
+		return nil
+	}
+	softwareDir := ""
+	if cfg := config.Get(); cfg != nil {
+		softwareDir = cfg.System.Software
+	}
+	return software.RequireMinecraftEULA(swr.Get(id), softwareDir)
+}
 
 func softwareChoice(bp *blueprint.Blueprint, overrides *models.ServerOverrides) (id, version, folder string) {
 	if bp == nil || bp.Server == nil {

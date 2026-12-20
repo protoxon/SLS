@@ -301,6 +301,10 @@ func serverNodeDetached(server *Server) bool {
 
 // CreateServer places a server, stores it, and asks the daemon to create it.
 func (m *Manager) CreateServer(ctx context.Context, bp *blueprint.Blueprint, swr *software.Registry, nodeID string, overrides *models.ServerOverrides, snapshotIDs []string) (*Server, error) {
+	if err := requireMinecraftEULA(bp, swr, overrides); err != nil {
+		return nil, err
+	}
+
 	serverID := id.New()
 	ids, err := resolveSnapshotRefs(snapshotIDs)
 	if err != nil {

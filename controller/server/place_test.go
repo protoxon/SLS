@@ -2,8 +2,11 @@ package server
 
 import (
 	"context"
+	"errors"
 	"net"
 	"net/http"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -183,6 +186,55 @@ func TestCreateUndeliveredDropsAndAcceptedKeeps(t *testing.T) {
 			t.Fatal("accepted create released the port")
 		}
 	})
+}
+
+func TestCreateServerRequiresMinecraftEULA(t *testing.T) {
+	openCreateDB(t)
+	softwareDir := t.TempDir()
+	prev := config.Get()
+	next := &config.Configuration{}
+	if prev != nil {
+		copied := *prev
+		next = &copied
+	}
+	next.System.Software = softwareDir
+	if next.System.RootDirectory == "" {
+		next.System.RootDirectory = t.TempDir()
+	}
+	config.SetForTest(next)
+	t.Cleanup(func() { config.SetForTest(prev) })
+
+	sw := testSoftware()
+	sw.Get("paper").MinecraftEULA = true
+
+	nm := node.NewManager(client.New())
+	n := schedulableNode(t, "closed")
+	nm.Add(n)
+	m := NewEmptyManager()
+	m.nodes = nm
+
+	_, err := m.CreateServer(context.Background(), creatableBlueprint(), sw, "closed", nil, nil)
+	var eulaErr *software.EULAError
+	if !errors.As(err, &eulaErr) {
+		t.Fatalf("expected eula error, got %v", err)
+	}
+	if len(m.All()) != 0 {
+		t.Fatal("rejected create left a server")
+	}
+	if !n.Allocator.HasFreePort() {
+		t.Fatal("rejected create kept the port")
+	}
+
+	if err := os.WriteFile(filepath.Join(softwareDir, "eula.txt"), []byte("eula=true\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, err = m.CreateServer(context.Background(), creatableBlueprint(), sw, "closed", nil, nil)
+	if errors.As(err, &eulaErr) {
+		t.Fatal("accepted eula still blocked create")
+	}
+	if err == nil {
+		t.Fatal("create reached a closed port")
+	}
 }
 
 func TestCreateFailureReleasesPort(t *testing.T) {

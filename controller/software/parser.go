@@ -8,8 +8,8 @@ import (
 	"emperror.dev/errors"
 	"github.com/apex/log"
 	"gopkg.in/yaml.v3"
-	"protoxon.com/sls/internal/api"
 	"protoxon.com/sls/controller/environment"
+	"protoxon.com/sls/internal/api"
 )
 
 // LoadError is one software file the loader skipped. ID is empty when the
@@ -88,6 +88,12 @@ func LoadAllSoftware(softwareRoot string) (*LoadResult, error) {
 		return nil, err
 	}
 
+	if softwareRequiresMinecraftEULA(result.Software) {
+		if err := EnsureEULAFile(softwareRoot); err != nil {
+			log.WithField("root", softwareRoot).WithError(err).Warn("failed to create software eula.txt")
+		}
+	}
+
 	return result, nil
 }
 
@@ -162,6 +168,7 @@ func (s *Software) UnmarshalYAML(unmarshal func(interface{}) error) error {
 		Limits        *environment.Limits   `yaml:"limits,omitempty"`
 		Configs       map[string]ConfigFile `yaml:"configs,omitempty" json:"configs,omitempty"`
 		Update        *SoftwareUpdate       `yaml:"update,omitempty"`
+		MinecraftEULA bool                  `yaml:"minecraft-eula,omitempty"`
 	}
 	if err := unmarshal(&tmp); err != nil {
 		return err
@@ -198,6 +205,7 @@ func (s *Software) UnmarshalYAML(unmarshal func(interface{}) error) error {
 	s.Limits = tmp.Limits
 	s.Configs = tmp.Configs
 	s.Update = tmp.Update
+	s.MinecraftEULA = tmp.MinecraftEULA
 
 	// If install-script is provided, validate it
 	if tmp.InstallScript != nil {

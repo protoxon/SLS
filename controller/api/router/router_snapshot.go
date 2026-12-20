@@ -13,6 +13,7 @@ import (
 	"protoxon.com/sls/controller/models"
 	"protoxon.com/sls/controller/server"
 	snaps "protoxon.com/sls/controller/snapshot"
+	"protoxon.com/sls/controller/software"
 	"protoxon.com/sls/internal/api"
 	"protoxon.com/sls/internal/httperror"
 )
@@ -32,6 +33,11 @@ func (r *Router) postCreateServer(c *gin.Context) {
 
 	created, err := r.ServerManager.CreateServer(c.Request.Context(), bp, r.SoftwareRegistry, req.NodeId, req.Overrides, req.SnapshotIDs)
 	if err != nil {
+		var eulaErr *software.EULAError
+		if errors.As(err, &eulaErr) {
+			httperror.JSON(c, http.StatusConflict, eulaErr.Error(), eulaErr.Hint())
+			return
+		}
 		var place *server.PlaceError
 		if errors.As(err, &place) {
 			httperror.JSON(c, place.Status, place.Error(), place.Hint)

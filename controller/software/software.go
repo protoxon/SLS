@@ -16,6 +16,9 @@ type Software struct {
 	Configs map[string]ConfigFile `yaml:"configs,omitempty" json:"configs,omitempty"`
 	// Optional: fetch newer YAML from URL when enabled (see SoftwareUpdate).
 	Update *SoftwareUpdate `yaml:"update,omitempty" json:"update,omitempty"`
+	// MinecraftEULA requires eula=true in the software directory eula.txt
+	// before servers using this software can be created.
+	MinecraftEULA bool `yaml:"minecraft-eula,omitempty" json:"minecraft_eula,omitempty"`
 }
 
 // SoftwareUpdate configures automatic refresh of this software definition from a remote URL
