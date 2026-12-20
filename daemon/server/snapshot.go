@@ -39,6 +39,9 @@ func (s *Server) StartSnapshot(req api.CreateSnapshotRequest) error {
 	if strings.TrimSpace(req.Reference) == "" {
 		return errors.New("snapshot reference is required")
 	}
+	if _, err := api.NormalizeSnapshotMode(req.Mode); err != nil {
+		return api.ErrSnapshotMode
+	}
 	if req.PreDelaySeconds < 0 || time.Duration(req.PreDelaySeconds)*time.Second > maxSnapshotPreDelay {
 		return errors.Errorf("pre_delay_seconds must be between 0 and %d", int(maxSnapshotPreDelay/time.Second))
 	}
@@ -149,6 +152,11 @@ func (s *Server) runSnapshot(req api.CreateSnapshotRequest) {
 
 	report(api.SnapshotProgress{Phase: api.SnapshotPhaseCopying})
 
+	mode, err := api.NormalizeSnapshotMode(req.Mode)
+	if err != nil {
+		report(api.SnapshotProgress{Phase: api.SnapshotPhaseFailed, Error: err.Error()})
+		return
+	}
 	root := ""
 	if cfg := config.Get(); cfg != nil {
 		root = cfg.System.Snapshots
@@ -158,6 +166,7 @@ func (s *Server) runSnapshot(req api.CreateSnapshotRequest) {
 		Root:     root,
 		Targets:  req.Targets,
 		Excludes: req.Excludes,
+		Flatten:  mode == api.SnapshotModeFull,
 	})
 	postErr := runPost()
 	s.unmountSnapshotIfOffline()

@@ -1,7 +1,7 @@
 package api
 
-// LoadError is one blueprint, mixin, software file, or unclassified document
-// that failed to load.
+// LoadError is one blueprint, mixin, defaults, software file, or unclassified
+// document that failed to load.
 type LoadError struct {
 	Kind  string `json:"kind"`
 	ID    string `json:"id,omitempty"`
@@ -14,6 +14,7 @@ type LoadError struct {
 type ReloadResult struct {
 	Blueprints int         `json:"blueprints"`
 	Mixins     int         `json:"mixins"`
+	Defaults   int         `json:"defaults"`
 	Software   int         `json:"software"`
 	Errors     []LoadError `json:"errors"`
 }

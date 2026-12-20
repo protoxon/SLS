@@ -490,6 +490,12 @@ func ConfigureDirectories() error {
 		return err
 	}
 
+	defaults := filepath.Join(config.System.Blueprints, "defaults")
+	log.WithField("path", defaults).Debug("ensuring blueprint defaults directory exists")
+	if err := os.MkdirAll(defaults, 0o700); err != nil {
+		return err
+	}
+
 	log.WithField("path", config.System.Software).Debug("ensuring software directory exists")
 	if err := os.MkdirAll(config.System.Software, 0o700); err != nil {
 		return err

@@ -125,6 +125,59 @@ func getMixin(c *gin.Context) {
 	c.JSON(http.StatusOK, m)
 }
 
+func (r *Router) getAllDefaults(c *gin.Context) {
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	perPage, _ := strconv.Atoi(c.DefaultQuery("per_page", "50"))
+
+	if page < 1 {
+		page = 1
+	}
+	if perPage < 1 {
+		perPage = 20
+	}
+
+	items := make([]*blueprint.Defaults, 0)
+	if c.Query("meta") == "true" {
+		// items = r.DefaultsRegistry.AllMeta()
+	} else if r.DefaultsRegistry != nil {
+		items = r.DefaultsRegistry.All()
+	}
+
+	total := len(items)
+	start := (page - 1) * perPage
+	end := start + perPage
+	if start > total {
+		start = total
+	}
+	if end > total {
+		end = total
+	}
+
+	paged := items[start:end]
+
+	totalPages := 0
+	if perPage > 0 && total > 0 {
+		totalPages = (total + perPage - 1) / perPage
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"meta": gin.H{
+			"pagination": gin.H{
+				"total":        total,
+				"per_page":     perPage,
+				"current_page": page,
+				"total_pages":  totalPages,
+			},
+		},
+		"data": paged,
+	})
+}
+
+func getDefaults(c *gin.Context) {
+	d := middleware.ExtractDefaults(c)
+	c.JSON(http.StatusOK, d)
+}
+
 func (r *Router) getAllSoftware(c *gin.Context) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	perPage, _ := strconv.Atoi(c.DefaultQuery("per_page", "50"))
@@ -267,6 +320,7 @@ func getSystemInformation(c *gin.Context) {
 type blueprintReloadResponse struct {
 	Blueprints int                   `json:"blueprints"`
 	Mixins     int                   `json:"mixins"`
+	Defaults   int                   `json:"defaults"`
 	Errors     []blueprint.LoadError `json:"errors"`
 }
 
@@ -310,13 +364,17 @@ func (r *Router) postReloadBlueprints(c *gin.Context) {
 	if r.MixinRegistry != nil {
 		r.MixinRegistry.ReplaceAll(loaded.Mixins)
 	}
+	if r.DefaultsRegistry != nil {
+		r.DefaultsRegistry.ReplaceAll(loaded.Defaults)
+	}
 	r.BlueprintRegistry.ReplaceAll(loaded.Blueprints)
 	log.WithField("root", config.Get().System.Blueprints).
-		Infof("Reloaded registries. Loaded %d blueprints and %d mixins", len(loaded.Blueprints), len(loaded.Mixins))
+		Infof("Reloaded registries. Loaded %d blueprints, %d mixins, and %d defaults", len(loaded.Blueprints), len(loaded.Mixins), len(loaded.Defaults))
 	r.pushVolumeRetain(c.Request.Context())
 	c.JSON(http.StatusOK, blueprintReloadResponse{
 		Blueprints: len(loaded.Blueprints),
 		Mixins:     len(loaded.Mixins),
+		Defaults:   len(loaded.Defaults),
 		Errors:     reloadErrors(loaded.Errors),
 	})
 }

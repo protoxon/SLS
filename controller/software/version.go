@@ -114,6 +114,40 @@ func parseVersion(v string) ([]int, error) {
 	return result, nil
 }
 
+// MatchesVersionConstraint reports whether version satisfies a constraint
+// expression such as ">=1.17 <=1.17.1" or "<=1.16.5". An unparseable version
+// or constraint does not match.
+func MatchesVersionConstraint(version, expr string) bool {
+	parsed, err := parseVersion(version)
+	if err != nil {
+		return false
+	}
+	if err := ValidateVersionConstraint(expr); err != nil {
+		return false
+	}
+	return matchesVersionConstraint(parsed, expr)
+}
+
+// ValidateVersionConstraint reports whether expr is a usable version constraint.
+func ValidateVersionConstraint(expr string) error {
+	expr = strings.TrimSpace(expr)
+	if expr == "" {
+		return errors.New("empty version constraint")
+	}
+	for _, tok := range strings.Fields(expr) {
+		op, refStr := splitComparatorToken(tok)
+		if _, err := parseVersion(refStr); err != nil {
+			return errors.Wrapf(err, "invalid version constraint %q", expr)
+		}
+		switch op {
+		case ">", ">=", "<", "<=", "==", "=", "":
+		default:
+			return errors.Errorf("unknown version comparator in %q", tok)
+		}
+	}
+	return nil
+}
+
 // matchesVersionConstraint checks whether the given parsed version satisfies
 // a constraint expression such as ">=1.17 <=1.17.1" or "<=1.16.5".
 //
@@ -225,4 +259,3 @@ func compareVersions(a, b []int) int {
 
 	return 0
 }
-

@@ -86,11 +86,11 @@ func newSnapshotCreateCommand() *cobra.Command {
 		targets, excludes, pre, post []string
 		preDelay                     int
 		tag                          string
-		noSave, detach               bool
+		noSave, detach, full         bool
 	)
 	cmd := command("create SERVER", "Create a snapshot of a server", exactArgs(1), func(cmd *cobra.Command, args []string) error {
 		return withServer(cmd, args[0], func(c *api.Client, p *print.Printer, server api.Server) error {
-			req, err := snapshotCreateRequest(cmd, c, server, tag, targets, excludes, pre, post, preDelay, noSave)
+			req, err := snapshotCreateRequest(cmd, c, server, tag, targets, excludes, pre, post, preDelay, noSave, full)
 			if err != nil {
 				return err
 			}
@@ -125,7 +125,7 @@ func newSnapshotCreateCommand() *cobra.Command {
 			return p.Write(item, snapshotFields(item))
 		})
 	})
-	cmd.Long = "A running server is told to save-off and save-all before the copy, then save-on after it, unless --pre, --post, or --no-save is set. The command waits until the snapshot is ready. --detach returns when Controller accepts the job."
+	cmd.Long = "A running server is told to save-off and save-all before the copy, then save-on after it, unless --pre, --post, or --no-save is set. The command waits until the snapshot is ready. --detach returns when Controller accepts the job. --full folds parent snapshots into this one so it does not depend on them."
 	cmd.Flags().StringVar(&tag, "tag", "", "alias for this snapshot; creating again with the same tag moves the alias")
 	cmd.Flags().StringSliceVar(&targets, "target", nil, "overlay path to include; repeat or separate paths with commas")
 	cmd.Flags().StringSliceVar(&excludes, "exclude", nil, "overlay path to leave out; an exclude wins over a target")
@@ -134,6 +134,7 @@ func newSnapshotCreateCommand() *cobra.Command {
 	cmd.Flags().IntVar(&preDelay, "pre-delay", 0, "seconds to wait after the pre commands before copying")
 	cmd.Flags().BoolVar(&noSave, "no-save", false, "do not send save-off, save-all, and save-on when the server is running")
 	cmd.Flags().BoolVar(&detach, "detach", false, "return when the snapshot is accepted instead of waiting until it is ready")
+	cmd.Flags().BoolVar(&full, "full", false, "fold parent snapshots into this snapshot so it does not depend on them")
 	return cmd
 }
 
@@ -207,13 +208,16 @@ func deleteAllSnapshots(cmd *cobra.Command, c *api.Client, p *print.Printer, for
 	return nil
 }
 
-func snapshotCreateRequest(cmd *cobra.Command, c *api.Client, server api.Server, tag string, targets, excludes, pre, post []string, preDelay int, noSave bool) (api.CreateSnapshotRequest, error) {
+func snapshotCreateRequest(cmd *cobra.Command, c *api.Client, server api.Server, tag string, targets, excludes, pre, post []string, preDelay int, noSave, full bool) (api.CreateSnapshotRequest, error) {
 	req := api.CreateSnapshotRequest{
 		Tag:      strings.TrimSpace(tag),
 		Targets:  splitPaths(targets),
 		Excludes: splitPaths(excludes),
 		Pre:      cleanCommands(pre),
 		Post:     cleanCommands(post),
+	}
+	if full {
+		req.Mode = api.SnapshotModeFull
 	}
 	if cmd.Flags().Changed("pre-delay") {
 		req.PreDelaySeconds = preDelay

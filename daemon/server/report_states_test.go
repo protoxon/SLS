@@ -109,7 +109,9 @@ func (c *recordingClient) SetVolumeStore(*store.Store)                          
 func (c *recordingClient) ReportSnapshot(context.Context, api.SnapshotProgress) error { return nil }
 
 type reportEnv struct {
-	state string
+	state      string
+	destroyed  bool
+	destroyErr error
 }
 
 func (e *reportEnv) Type() string                       { return "stub" }
@@ -129,7 +131,10 @@ func (e *reportEnv) WaitForStop(context.Context, time.Duration, bool) error {
 	return nil
 }
 func (e *reportEnv) Terminate(context.Context, string) error { return nil }
-func (e *reportEnv) Destroy() error                          { return nil }
+func (e *reportEnv) Destroy() error {
+	e.destroyed = true
+	return e.destroyErr
+}
 func (e *reportEnv) ExitState() (uint32, bool, error)        { return 0, false, nil }
 func (e *reportEnv) Create() error                           { return nil }
 func (e *reportEnv) Attach(context.Context) error            { return nil }

@@ -98,6 +98,8 @@ func postServerSnapshot(c *gin.Context) {
 	}
 	if err := s.StartSnapshot(req); err != nil {
 		switch {
+		case errors.Is(err, api.ErrSnapshotMode):
+			httperror.JSON(c, http.StatusBadRequest, err.Error(), "Mode is linked or full.")
 		case errors.Is(err, server.ErrSnapshotCommands):
 			httperror.JSON(c, http.StatusConflict, err.Error(), "Start the server before using snapshot commands.")
 		case errors.Is(err, server.ErrSnapshotRunning):

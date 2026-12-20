@@ -125,6 +125,9 @@ func TestSnapshotCreateWatch(t *testing.T) {
 	if strings.Join(body.Targets, ",") != "/world,/plugins" {
 		t.Fatalf("targets %#v", body.Targets)
 	}
+	if body.Mode != "" {
+		t.Fatalf("mode = %q", body.Mode)
+	}
 	if strings.Join(body.Pre, ",") != "save-off,save-all" || strings.Join(body.Post, ",") != "save-on" || body.PreDelaySeconds != 5 {
 		t.Fatalf("save commands %#v", body)
 	}
@@ -138,17 +141,19 @@ func TestSnapshotCreateWatch(t *testing.T) {
 
 func TestSnapshotCreateFlags(t *testing.T) {
 	tests := []struct {
-		name    string
-		status  string
-		args    []string
-		wantPre string
-		detach  bool
+		name     string
+		status   string
+		args     []string
+		wantPre  string
+		wantMode string
+		detach   bool
 	}{
 		{name: "offline", status: "offline", wantPre: ""},
 		{name: "no-save", status: "running", args: []string{"--no-save"}, wantPre: ""},
 		{name: "custom", status: "running", args: []string{"--pre", "say hi", "--post", "save-on", "--pre-delay", "2"}, wantPre: "say hi"},
 		{name: "detach", status: "running", args: []string{"--detach", "--no-save"}, wantPre: "", detach: true},
 		{name: "tag", status: "running", args: []string{"--tag", "reset", "--detach", "--no-save"}, wantPre: "", detach: true},
+		{name: "full", status: "running", args: []string{"--full"}, wantPre: "save-off,save-all", wantMode: api.SnapshotModeFull},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -189,6 +194,9 @@ func TestSnapshotCreateFlags(t *testing.T) {
 			}
 			if got := strings.Join(body.Pre, ","); got != tc.wantPre {
 				t.Fatalf("pre = %q", got)
+			}
+			if body.Mode != tc.wantMode {
+				t.Fatalf("mode = %q", body.Mode)
 			}
 			if tc.name == "custom" && (body.PreDelaySeconds != 2 || strings.Join(body.Post, ",") != "save-on") {
 				t.Fatalf("custom %#v", body)

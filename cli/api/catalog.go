@@ -40,6 +40,22 @@ func (c *Client) GetMixin(ctx context.Context, id string) (json.RawMessage, erro
 	return c.getRaw(ctx, "/api/mixins/"+url.PathEscape(id))
 }
 
+// DefaultsSummary is the list view of a defaults document.
+type DefaultsSummary struct {
+	Meta struct {
+		ID          string `json:"id"`
+		Description string `json:"description"`
+	} `json:"defaults"`
+}
+
+func (c *Client) ListDefaults(ctx context.Context) ([]DefaultsSummary, error) {
+	return listAll[DefaultsSummary](ctx, c, "/api/defaults")
+}
+
+func (c *Client) GetDefaults(ctx context.Context, id string) (json.RawMessage, error) {
+	return c.getRaw(ctx, "/api/defaults/"+url.PathEscape(id))
+}
+
 // SoftwareSummary is the list view of a software definition.
 type SoftwareSummary struct {
 	ID   string `json:"id"`

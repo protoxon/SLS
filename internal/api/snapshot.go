@@ -1,6 +1,32 @@
 package api
 
-import "time"
+import (
+	"errors"
+	"strings"
+	"time"
+)
+
+const (
+	// SnapshotModeLinked captures the overlay upper and keeps parent snapshots.
+	SnapshotModeLinked = "linked"
+	// SnapshotModeFull folds parent snapshot lowerdirs into this snapshot.
+	SnapshotModeFull = "full"
+)
+
+// ErrSnapshotMode is returned when Mode is not linked, full, or empty.
+var ErrSnapshotMode = errors.New("snapshot mode must be linked or full")
+
+// NormalizeSnapshotMode accepts linked, full, and empty. Empty means linked.
+func NormalizeSnapshotMode(mode string) (string, error) {
+	switch strings.TrimSpace(mode) {
+	case "", SnapshotModeLinked:
+		return SnapshotModeLinked, nil
+	case SnapshotModeFull:
+		return SnapshotModeFull, nil
+	default:
+		return "", ErrSnapshotMode
+	}
+}
 
 // CreateSnapshotRequest starts a snapshot of one server's overlay uppers.
 // ID and Reference are set by Controller. Targets and excludes are optional.
@@ -13,6 +39,9 @@ type CreateSnapshotRequest struct {
 	Tag       string   `json:"tag,omitempty"`
 	Targets   []string `json:"targets,omitempty"`
 	Excludes  []string `json:"excludes,omitempty"`
+	// Mode is "linked" or "full". Empty means linked.
+	// Full folds snapshot lowerdirs into this snapshot and omits them from Requires.
+	Mode string `json:"mode,omitempty"`
 	// Pre is sent to the server stdin before the overlay copy. Post is sent
 	// after the copy and before the registry push. Both require a running server.
 	Pre  []string `json:"pre,omitempty"`

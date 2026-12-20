@@ -50,11 +50,12 @@ func TestPostReloadEmptyDirectories(t *testing.T) {
 	rt := New(&Resources{
 		BlueprintRegistry: blueprint.NewBlueprintRegistry(),
 		MixinRegistry:     blueprint.NewMixinRegistry(),
+		DefaultsRegistry:  blueprint.NewDefaultsRegistry(),
 		SoftwareRegistry:  software.NewRegistry(),
 	})
 
 	blueprintBody := postReload(t, rt.postReloadBlueprints)
-	if blueprintBody.Blueprints != 0 || blueprintBody.Mixins != 0 {
+	if blueprintBody.Blueprints != 0 || blueprintBody.Mixins != 0 || blueprintBody.Defaults != 0 {
 		t.Fatalf("blueprint counts: %+v", blueprintBody)
 	}
 	if blueprintBody.Errors == nil {
@@ -95,6 +96,7 @@ func TestPostReloadReportsSkippedFiles(t *testing.T) {
 	rt := New(&Resources{
 		BlueprintRegistry: blueprint.NewBlueprintRegistry(),
 		MixinRegistry:     blueprint.NewMixinRegistry(),
+		DefaultsRegistry:  blueprint.NewDefaultsRegistry(),
 		SoftwareRegistry:  software.NewRegistry(),
 	})
 
@@ -115,9 +117,83 @@ func TestPostReloadReportsSkippedFiles(t *testing.T) {
 	}
 }
 
+func TestPostReloadReportsDefaults(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	blueprints := t.TempDir()
+	softwareDir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(softwareDir, "platform.yml"), []byte(`software:
+  id: platform
+  name: platform
+  images:
+    java_21: ghcr.io/example/java:21
+  stop-command: stop
+  invocation: java -jar server.jar
+  online-signal: Done
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(blueprints, "lobby.yml"), []byte(`blueprint:
+  id: lobby
+  name: Lobby
+  type: game
+server:
+  software: platform
+  version: "1.0.0"
+  image: java_21
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(blueprints, "network.yml"), []byte(`defaults:
+  id: network
+state:
+  env:
+    NETWORK: "1"
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(blueprints, "broken.yml"), []byte("defaults:\n  id: broken\n  match:\n    version: \"> >>1.0\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	prev := config.Get()
+	config.SetForTest(&config.Configuration{
+		System: config.SystemConfiguration{
+			Blueprints: blueprints,
+			Software:   softwareDir,
+		},
+	})
+	t.Cleanup(func() { config.SetForTest(prev) })
+
+	sw := software.NewRegistry()
+	loadedSW, err := software.LoadAllSoftware(softwareDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sw.RegisterAll(loadedSW.Software)
+
+	rt := New(&Resources{
+		BlueprintRegistry: blueprint.NewBlueprintRegistry(),
+		MixinRegistry:     blueprint.NewMixinRegistry(),
+		DefaultsRegistry:  blueprint.NewDefaultsRegistry(),
+		SoftwareRegistry:  sw,
+	})
+
+	body := postReload(t, rt.postReloadBlueprints)
+	if body.Blueprints != 1 || body.Defaults != 1 {
+		t.Fatalf("reload counts: %+v", body)
+	}
+	if len(body.Errors) != 1 || body.Errors[0].Kind != "defaults" {
+		t.Fatalf("reload errors: %+v", body.Errors)
+	}
+	if rt.DefaultsRegistry.Get("network") == nil {
+		t.Fatal("defaults registry missing network")
+	}
+}
+
 type reloadPayload struct {
 	Blueprints int                   `json:"blueprints"`
 	Mixins     int                   `json:"mixins"`
+	Defaults   int                   `json:"defaults"`
 	Software   int                   `json:"software"`
 	Errors     []blueprint.LoadError `json:"errors"`
 }

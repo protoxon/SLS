@@ -46,11 +46,14 @@ func (l CapturedLayer) empty() bool {
 // An exclude wins over a target. No targets captures every overlay.
 // ID is the snapshot id. Root is the snapshots directory; an empty root
 // uses the daemon configuration.
+// Flatten folds snapshot lowerdirs into the capture and drops them from Lowers.
+// Volume and server lowers stay, so the snapshot no longer requires its parents.
 type SnapshotOptions struct {
 	ID       string
 	Root     string
 	Targets  []string
 	Excludes []string
+	Flatten  bool
 }
 
 // Snapshot copies the selected overlay uppers into Root/ID/<name>.
@@ -113,6 +116,14 @@ func (ov *OverlayVolume) Snapshot(opts SnapshotOptions) (cap Capture, err error)
 			err = lerr
 			return Capture{}, err
 		}
+		if opts.Flatten {
+			if lerr = flattenLayer(dest, &layer, spec.lowers, root); lerr != nil {
+				err = lerr
+				return Capture{}, err
+			}
+		} else {
+			layer.Lowers = append([]string(nil), spec.lowers...)
+		}
 		if layer.empty() {
 			_ = os.RemoveAll(dest)
 			continue
@@ -123,7 +134,6 @@ func (ov *OverlayVolume) Snapshot(opts SnapshotOptions) (cap Capture, err error)
 		}
 		layer.Target = spec.target
 		layer.Name = spec.name
-		layer.Lowers = spec.lowers
 		layer.Dir = dest
 		cap.Layers = append(cap.Layers, layer)
 		cap.Size += layer.Size
@@ -293,7 +303,7 @@ func captureUpper(upper, merged, dest string) (CapturedLayer, error) {
 				return err
 			}
 			if opaque {
-				if err := unix.Lsetxattr(out, "trusted.overlay.opaque", []byte("y"), 0); err != nil {
+				if err := setOpaque(out); err != nil {
 					return errors.Wrapf(err, "failed to mark opaque directory %s", rel)
 				}
 				layer.Opaque = append(layer.Opaque, rel)
@@ -369,7 +379,9 @@ func isWhiteout(path string) (bool, error) {
 	return st.Rdev == 0, nil
 }
 
-func isOpaque(path string) (bool, error) {
+// isOpaque and setOpaque read and write the overlay opaque flag.
+// Tests replace them where the process cannot set trusted xattrs.
+var isOpaque = func(path string) (bool, error) {
 	buf := make([]byte, 8)
 	n, err := unix.Lgetxattr(path, "trusted.overlay.opaque", buf)
 	if err != nil {
@@ -379,6 +391,243 @@ func isOpaque(path string) (bool, error) {
 		return false, err
 	}
 	return n == 1 && buf[0] == 'y', nil
+}
+
+var setOpaque = func(path string) error {
+	return unix.Lsetxattr(path, "trusted.overlay.opaque", []byte("y"), 0)
+}
+
+// hideSet records paths that higher layers have deleted or covered.
+// A hidden path is not copied from a lower snapshot. A whiteout is written
+// into the capture only when a blueprint lower still has that path.
+type hideSet struct {
+	files  map[string]struct{}
+	opaque []string
+}
+
+func newHide(opaque []string) *hideSet {
+	return &hideSet{
+		files:  map[string]struct{}{},
+		opaque: append([]string(nil), opaque...),
+	}
+}
+
+func (h *hideSet) hides(rel string) bool {
+	if _, ok := h.files[rel]; ok {
+		return true
+	}
+	for _, dir := range h.opaque {
+		if dir != "" && strings.HasPrefix(rel, dir+"/") {
+			return true
+		}
+	}
+	return false
+}
+
+func (h *hideSet) hideFile(rel string) {
+	h.files[rel] = struct{}{}
+}
+
+func (h *hideSet) hideDir(rel string) {
+	h.opaque = append(h.opaque, rel)
+}
+
+// flattenLayer copies visible snapshot-lower files into dest.
+// lowers is highest precedence first. Paths under snapRoot are snapshot
+// layers and are omitted from layer.Lowers. The remaining paths are the
+// blueprint and are not copied.
+func flattenLayer(dest string, layer *CapturedLayer, lowers []string, snapRoot string) error {
+	if err := os.MkdirAll(dest, 0o755); err != nil {
+		return err
+	}
+	snapDirs, bases := splitSnapshotLowers(lowers, snapRoot)
+	layer.Lowers = bases
+	hidden := newHide(layer.Opaque)
+	if err := dropUnneededWhiteouts(dest, layer, bases, hidden); err != nil {
+		return err
+	}
+	for _, dir := range snapDirs {
+		if err := foldSnapshotDir(dest, dir, layer, hidden, bases); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func splitSnapshotLowers(lowers []string, snapRoot string) (snaps, bases []string) {
+	root := filepath.Clean(snapRoot)
+	for _, path := range lowers {
+		path = filepath.Clean(path)
+		if root != "" && root != "." && path != root && strings.HasPrefix(path, root+string(filepath.Separator)) {
+			snaps = append(snaps, path)
+			continue
+		}
+		bases = append(bases, path)
+	}
+	return snaps, bases
+}
+
+func dropUnneededWhiteouts(dest string, layer *CapturedLayer, bases []string, hidden *hideSet) error {
+	kept := make([]string, 0, len(layer.Whiteouts))
+	for _, rel := range layer.Whiteouts {
+		hidden.hideFile(rel)
+		if baseContains(bases, rel) {
+			kept = append(kept, rel)
+			continue
+		}
+		path := filepath.Join(dest, filepath.FromSlash(rel))
+		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+	}
+	layer.Whiteouts = kept
+	return nil
+}
+
+func baseContains(bases []string, rel string) bool {
+	for _, base := range bases {
+		if _, err := os.Lstat(filepath.Join(base, filepath.FromSlash(rel))); err == nil {
+			return true
+		}
+	}
+	return false
+}
+
+func markOpaque(path, rel string, layer *CapturedLayer, found *[]string) error {
+	if err := setOpaque(path); err != nil {
+		return errors.Wrapf(err, "failed to mark opaque directory %s", rel)
+	}
+	layer.Opaque = append(layer.Opaque, rel)
+	*found = append(*found, rel)
+	return nil
+}
+
+func foldSnapshotDir(dest, src string, layer *CapturedLayer, hidden *hideSet, bases []string) error {
+	info, err := os.Lstat(src)
+	if err != nil {
+		return errors.Wrapf(err, "snapshot lower %s", src)
+	}
+	if !info.IsDir() {
+		return errors.Errorf("snapshot lower %s is not a directory", src)
+	}
+	var opaqueHere []string
+	err = filepath.WalkDir(src, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(src, path)
+		if err != nil {
+			return err
+		}
+		rel = filepath.ToSlash(rel)
+		if rel == "." {
+			return nil
+		}
+		if hidden.hides(rel) {
+			if d.IsDir() {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		out := filepath.Join(dest, filepath.FromSlash(rel))
+		existing, statErr := os.Lstat(out)
+		exists := statErr == nil
+		if statErr != nil && !os.IsNotExist(statErr) {
+			return statErr
+		}
+		mode := d.Type()
+		switch {
+		case mode&os.ModeSymlink != 0:
+			if exists {
+				return nil
+			}
+			link, err := os.Readlink(path)
+			if err != nil {
+				return err
+			}
+			if err := os.MkdirAll(filepath.Dir(out), 0o755); err != nil {
+				return err
+			}
+			if err := os.Symlink(link, out); err != nil {
+				return err
+			}
+			layer.Symlinks = append(layer.Symlinks, snapshot.Symlink{Path: rel, Target: link})
+			return nil
+		case mode&os.ModeCharDevice != 0:
+			whiteout, err := isWhiteout(path)
+			if err != nil {
+				return err
+			}
+			if !whiteout {
+				return errors.Errorf("unsupported device %s", rel)
+			}
+			if exists {
+				return nil
+			}
+			hidden.hideFile(rel)
+			if !baseContains(bases, rel) {
+				return nil
+			}
+			if err := writeWhiteout(dest, rel); err != nil {
+				return err
+			}
+			layer.Whiteouts = append(layer.Whiteouts, rel)
+			return nil
+		case mode.IsDir():
+			srcOpaque, err := isOpaque(path)
+			if err != nil {
+				return err
+			}
+			if exists {
+				if !existing.IsDir() {
+					return fs.SkipDir
+				}
+				destOpaque, err := isOpaque(out)
+				if err != nil {
+					return err
+				}
+				if destOpaque {
+					return fs.SkipDir
+				}
+				if srcOpaque {
+					if err := markOpaque(out, rel, layer, &opaqueHere); err != nil {
+						return err
+					}
+				}
+				return nil
+			}
+			if err := os.MkdirAll(out, 0o755); err != nil {
+				return err
+			}
+			layer.Dirs = append(layer.Dirs, rel)
+			if !srcOpaque {
+				return nil
+			}
+			if err := markOpaque(out, rel, layer, &opaqueHere); err != nil {
+				return err
+			}
+			return nil
+		case mode.IsRegular():
+			if exists {
+				return nil
+			}
+			n, err := copyFile(path, out)
+			if err != nil {
+				return errors.Wrapf(err, "failed to copy %s", rel)
+			}
+			layer.Size += n
+			return nil
+		default:
+			return errors.Errorf("unsupported file %s", rel)
+		}
+	})
+	if err != nil {
+		return errors.Wrapf(err, "failed to fold snapshot %s", src)
+	}
+	for _, rel := range opaqueHere {
+		hidden.hideDir(rel)
+	}
+	return nil
 }
 
 func copyFile(src, dst string) (int64, error) {

@@ -44,7 +44,7 @@ var catalog = []Info{
 	{ServersRead, "List servers and view status, logs, and stats", "Servers"},
 	{ServersWrite, "Create, delete, and control servers", "Servers"},
 	{ServersAll, "All server permissions", "Servers"},
-	{BlueprintsRead, "List blueprints, mixins, and software", "Blueprints"},
+	{BlueprintsRead, "List blueprints, mixins, defaults, and software", "Blueprints"},
 	{BlueprintsWrite, "Reload blueprints and software", "Blueprints"},
 	{BlueprintsAll, "All blueprint permissions", "Blueprints"},
 	{NodesRead, "List nodes and view system info", "Nodes"},

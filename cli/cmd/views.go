@@ -289,6 +289,17 @@ func mixinTable(items []api.MixinSummary) print.Table {
 	return t
 }
 
+func defaultsTable(items []api.DefaultsSummary) print.Table {
+	t := print.Table{Columns: []print.Column{
+		{Header: "ID"},
+		{Header: "DESCRIPTION"},
+	}}
+	for _, item := range items {
+		t.Rows = append(t.Rows, []string{item.Meta.ID, item.Meta.Description})
+	}
+	return t
+}
+
 func nodeTable(nodes []api.Node) print.Table {
 	t := print.Table{Columns: []print.Column{
 		{Header: "ID"},

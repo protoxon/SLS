@@ -123,7 +123,7 @@ func (s *Server) GetEnvironmentVariables() []string {
 		fmt.Sprintf("STARTUP=%s", s.Config().Invocation),
 		fmt.Sprintf("SERVER_MEMORY=%d", s.MemoryLimit()),
 		fmt.Sprintf("SERVER_IP=%s", s.Config().Allocations.DefaultMapping.Ip),
-		fmt.Sprintf(" %d", s.Config().Allocations.DefaultMapping.Port),
+		fmt.Sprintf("SERVER_PORT=%d", s.Config().Allocations.DefaultMapping.Port),
 	}
 	if v := s.Config().SoftwareVersion; v != "" {
 		out = append(out, fmt.Sprintf("VERSION=%s", v))
@@ -325,11 +325,10 @@ func (s *Server) delete(reason string) error {
 	// Notify all websocket clients that the server is being deleted.
 	s.Events().Publish(DeletedEvent, nil)
 
-	s.CleanupForDestroy(reason)
-
-	// Destroy the environment; in Docker this will handle a running container and
-	// forcibly terminate it before removing the container, so we do not need to handle
-	// that here.
+	// Remove the container before telling Controller the server is gone.
+	// Controller frees the port when it receives the deleted event; sending
+	// that first lets the next allocation bind the port while docker-proxy
+	// still holds it. Docker's remove returns only after the bind is released.
 	if err := s.Environment.Destroy(); err != nil {
 		return err
 	}
@@ -345,6 +344,8 @@ func (s *Server) delete(reason string) error {
 	if err := s.releaseVolumeRefs(); err != nil {
 		log.WithFields(log.Fields{"error": err}).Warn("failed to release volume pins during deletion process")
 	}
+
+	s.CleanupForDestroy(reason)
 
 	// Overlay scratch and the data directory can be large; do not block the HTTP call.
 	go func() {

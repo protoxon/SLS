@@ -198,7 +198,23 @@ func mergeConfigs(base, overlay map[string]ConfigFile) map[string]ConfigFile {
 	}
 	out := cloneConfigs(base)
 	for k, v := range overlay {
-		out[k] = cloneConfigFile(v)
+		existing, ok := out[k]
+		if !ok {
+			out[k] = cloneConfigFile(v)
+			continue
+		}
+		merged := cloneConfigFile(existing)
+		if v.Parser != "" {
+			merged.Parser = v.Parser
+		}
+		if len(v.Find) > 0 {
+			if merged.Find == nil {
+				merged.Find = maps.Clone(v.Find)
+			} else {
+				maps.Copy(merged.Find, v.Find)
+			}
+		}
+		out[k] = merged
 	}
 	return out
 }

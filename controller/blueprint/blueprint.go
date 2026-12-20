@@ -1,8 +1,8 @@
 package blueprint
 
 import (
-	"protoxon.com/sls/internal/api"
 	"protoxon.com/sls/controller/environment"
+	"protoxon.com/sls/internal/api"
 )
 
 // Blueprint is a complete, portable specification describing how to
@@ -12,6 +12,8 @@ type Blueprint struct {
 	Meta Meta `yaml:"metadata" json:"metadata"`
 	// Mixins this blueprint inherits
 	Includes []string `yaml:"includes,omitempty" json:"includes,omitempty"`
+	// Defaults applied during resolve, in merge order. Not read from YAML.
+	Defaults []string `yaml:"-" json:"defaults,omitempty"`
 	// Server runtime configuration
 	Server *Server `yaml:"server,omitempty" json:"server,omitempty"`
 	// Data state configuration (volumes, host mounts, env var's and files to copy)

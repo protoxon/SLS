@@ -255,7 +255,9 @@ func TestClassifyDocument(t *testing.T) {
 	}{
 		{name: "blueprint", yaml: "blueprint:\n  id: a\n", want: documentBlueprint},
 		{name: "mixin", yaml: "mixin:\n  id: b\n", want: documentMixin},
+		{name: "defaults", yaml: "defaults:\n  id: c\n", want: documentDefaults},
 		{name: "ambiguous", yaml: "blueprint:\n  id: a\nmixin:\n  id: b\n", want: documentAmbiguous},
+		{name: "ambiguous-defaults", yaml: "blueprint:\n  id: a\ndefaults:\n  id: c\n", want: documentAmbiguous},
 		{name: "unknown", yaml: "server:\n  software: x\n", want: documentUnknown},
 	}
 

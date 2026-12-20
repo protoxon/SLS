@@ -22,6 +22,13 @@ func (m *Manager) CreateSnapshot(ctx context.Context, serverID string, req api.C
 			Hint:   "No server with that id exists.",
 		}
 	}
+	if _, err := api.NormalizeSnapshotMode(req.Mode); err != nil {
+		return models.OverlaySnapshotRecord{}, &PlaceError{
+			Status: http.StatusBadRequest,
+			Code:   "invalid snapshot mode",
+			Hint:   "Mode is linked or full.",
+		}
+	}
 	if m.nodes == nil {
 		return models.OverlaySnapshotRecord{}, errors.New("node manager is not configured")
 	}

@@ -20,6 +20,8 @@ type SnapshotProgress = api.SnapshotProgress
 const (
 	SnapshotPhaseReady  = api.SnapshotPhaseReady
 	SnapshotPhaseFailed = api.SnapshotPhaseFailed
+	SnapshotModeLinked  = api.SnapshotModeLinked
+	SnapshotModeFull    = api.SnapshotModeFull
 )
 
 func (c *Client) ListSnapshots(ctx context.Context) ([]Snapshot, error) {

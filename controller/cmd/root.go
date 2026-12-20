@@ -122,9 +122,10 @@ func Start(ctx context.Context, opts StartOptions) (*Running, error) {
 	log.WithField("root", config.Get().System.Software).Infof("Loaded %d software configurations.", len(sw.Software))
 
 	// =========================================================
-	// Initialize blueprint and mixin registries
+	// Initialize blueprint, mixin, and defaults registries
 	// =========================================================
 	mixinRegistry := blueprint.NewMixinRegistry()
+	defaultsRegistry := blueprint.NewDefaultsRegistry()
 	blueprintRegistry := blueprint.NewBlueprintRegistry()
 	loaded, err := blueprint.SyncAndLoadConfigured(false, softwareRegistry)
 	if err != nil {
@@ -132,9 +133,10 @@ func Start(ctx context.Context, opts StartOptions) (*Running, error) {
 		log.WithError(err).Fatal("failed to load blueprints")
 	}
 	mixinRegistry.RegisterAll(loaded.Mixins)
+	defaultsRegistry.RegisterAll(loaded.Defaults)
 	blueprintRegistry.RegisterAll(loaded.Blueprints)
 	log.WithField("root", config.Get().System.Blueprints).
-		Infof("Initialized registries. Loaded %d blueprints and %d mixins", len(loaded.Blueprints), len(loaded.Mixins))
+		Infof("Initialized registries. Loaded %d blueprints, %d mixins, and %d defaults", len(loaded.Blueprints), len(loaded.Mixins), len(loaded.Defaults))
 
 	// =========================================================
 	// Configure the api
@@ -143,6 +145,7 @@ func Start(ctx context.Context, opts StartOptions) (*Running, error) {
 		ServerManager:     serverManager,
 		BlueprintRegistry: blueprintRegistry,
 		MixinRegistry:     mixinRegistry,
+		DefaultsRegistry:  defaultsRegistry,
 		SoftwareRegistry:  softwareRegistry,
 		NodeManager:       nodeManager,
 		Client:            remoteClient,

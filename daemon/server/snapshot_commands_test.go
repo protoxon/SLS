@@ -14,6 +14,22 @@ func TestDeleteRefusesInProgressSnapshot(t *testing.T) {
 	}
 }
 
+func TestStartSnapshotRejectsUnknownMode(t *testing.T) {
+	s := &Server{Environment: &reportEnv{state: environment.ProcessOfflineState}}
+	err := s.StartSnapshot(api.CreateSnapshotRequest{
+		ID:        "snap",
+		Reference: "localhost:5000/sls/snapshots:snap",
+		Mode:      "tree",
+		Pre:       []string{"save-off"},
+	})
+	if err != api.ErrSnapshotMode {
+		t.Fatalf("error: %v", err)
+	}
+	if s.snapshotRunning {
+		t.Fatal("snapshot was marked running")
+	}
+}
+
 func TestStartSnapshotRejectsCommandsWhenStopped(t *testing.T) {
 	s := &Server{Environment: &reportEnv{state: environment.ProcessOfflineState}}
 	err := s.StartSnapshot(api.CreateSnapshotRequest{

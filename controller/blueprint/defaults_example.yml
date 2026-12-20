@@ -1,0 +1,18 @@
+# Defaults metadata
+defaults:
+  id: paper
+  description: Applied to every Paper server
+  match:
+    software: paper
+
+# Overlay fields match mixins. software and version cannot be set here.
+server:
+  configs:
+    server.properties:
+      parser: properties
+      find:
+        online-mode: true
+
+state:
+  env:
+    NETWORK_NAME: "My Network"

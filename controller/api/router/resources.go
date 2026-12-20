@@ -14,6 +14,7 @@ type Resources struct {
 	ServerManager     *server.Manager
 	BlueprintRegistry *blueprint.BlueprintRegistry
 	MixinRegistry     *blueprint.MixinRegistry
+	DefaultsRegistry  *blueprint.DefaultsRegistry
 	SoftwareRegistry  *software.Registry
 	NodeManager       *node.Manager
 	Client            *client.Client

@@ -55,6 +55,7 @@ func (r *Router) Configure() *gin.Engine {
 		api.GET("/blueprints", middleware.RequireScope(scope.BlueprintsRead), r.getAllBlueprints)
 		api.POST("/blueprints/reload", middleware.RequireScope(scope.BlueprintsWrite), r.postReloadBlueprints)
 		api.GET("/mixins", middleware.RequireScope(scope.BlueprintsRead), r.getAllMixins)
+		api.GET("/defaults", middleware.RequireScope(scope.BlueprintsRead), r.getAllDefaults)
 		api.GET("/software", middleware.RequireScope(scope.BlueprintsRead), r.getAllSoftware)
 		api.POST("/software/reload", middleware.RequireScope(scope.BlueprintsWrite), r.postReloadSoftware)
 		api.GET("/events", middleware.RequireScope(scope.EventsRead), r.getEventStream)
@@ -80,6 +81,16 @@ func (r *Router) Configure() *gin.Engine {
 	)
 	{
 		mixinGroup.GET("", getMixin)
+	}
+
+	defaultsGroup := router.Group("/api/defaults/:defaults")
+	defaultsGroup.Use(
+		middleware.Authenticate(r.KeyService),
+		middleware.RequireAnyScope(scope.Node, scope.BlueprintsRead),
+		middleware.DefaultsExists(r.DefaultsRegistry),
+	)
+	{
+		defaultsGroup.GET("", getDefaults)
 	}
 
 	softwareGroup := router.Group("/api/software/:software")

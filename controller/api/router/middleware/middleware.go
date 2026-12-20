@@ -480,3 +480,37 @@ func ExtractMixin(c *gin.Context) *blueprint.Mixin {
 	}
 	return v.(*blueprint.Mixin)
 }
+
+// DefaultsExists will ensure that the requested defaults document exists.
+// Returns a 404 if we cannot locate it. If it is found it is set into the
+// request context, and the logger for the context is also updated to include
+// the defaults ID in the fields list.
+func DefaultsExists(registry *blueprint.DefaultsRegistry) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if registry == nil {
+			httperror.AbortWithJSON(c, http.StatusNotFound, "resource not found", "The requested resource does not exist on this instance.")
+			return
+		}
+		var d *blueprint.Defaults
+		if c.Param("defaults") != "" {
+			d = registry.Get(c.Param("defaults"))
+		}
+		if d == nil {
+			httperror.AbortWithJSON(c, http.StatusNotFound, "resource not found", "The requested resource does not exist on this instance.")
+			return
+		}
+		c.Set("logger", ExtractLogger(c).WithField("defaults_id", d.Meta.ID))
+		c.Set("defaults", d)
+		c.Next()
+	}
+}
+
+// ExtractDefaults will return the defaults document from the gin.Context or panic if it is
+// not present.
+func ExtractDefaults(c *gin.Context) *blueprint.Defaults {
+	v, ok := c.Get("defaults")
+	if !ok {
+		panic("router/middleware: cannot extract defaults: not present in request context")
+	}
+	return v.(*blueprint.Defaults)
+}

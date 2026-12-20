@@ -8,13 +8,14 @@ import (
 	"emperror.dev/errors"
 	"github.com/apex/log"
 	"gopkg.in/yaml.v3"
-	"protoxon.com/sls/internal/api"
 	"protoxon.com/sls/controller/software"
+	"protoxon.com/sls/internal/api"
 )
 
 type LoadResult struct {
 	Blueprints []*Blueprint
 	Mixins     []*Mixin
+	Defaults   []*Defaults
 	Errors     []LoadError
 }
 
@@ -28,12 +29,14 @@ const (
 	documentUnknown documentKind = iota
 	documentBlueprint
 	documentMixin
+	documentDefaults
 	documentAmbiguous
 )
 
 // LoadAll walks root recursively for .yaml/.yml files, classifies each document
-// by its top level mixin: or blueprint: section, and loads both kinds.
-// Mixins may live anywhere under root; a mixins/ subdirectory is only a convention.
+// by its top level mixin:, blueprint:, or defaults: section, and loads those kinds.
+// Mixins and defaults may live anywhere under root; mixins/ and defaults/
+// subdirectories are only a convention.
 func LoadAll(root string, sw *software.Registry) (*LoadResult, error) {
 	softwareRegistry = sw
 	if softwareRegistry == nil {
@@ -43,6 +46,7 @@ func LoadAll(root string, sw *software.Registry) (*LoadResult, error) {
 	result := &LoadResult{Errors: []LoadError{}}
 	seenBlueprints := make(map[string]struct{})
 	seenMixins := make(map[string]struct{})
+	seenDefaults := make(map[string]struct{})
 
 	err := filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
 		rel := relativeLoadPath(root, path)
@@ -115,14 +119,32 @@ func LoadAll(root string, sw *software.Registry) (*LoadResult, error) {
 			seenBlueprints[bp.Meta.ID] = struct{}{}
 			result.Blueprints = append(result.Blueprints, bp)
 
+		case documentDefaults:
+			d, loadErr := parseDefaults(data)
+			if loadErr != nil {
+				log.WithField("defaults", path).Warnf("Failed to load defaults: %v", loadErr)
+				result.addError("defaults", "", rel, loadErr.Error())
+				return nil
+			}
+			d.sourcePath = rel
+			if _, exists := seenDefaults[d.Meta.ID]; exists {
+				log.WithField("id", d.Meta.ID).
+					WithField("file", path).
+					Errorf("Defaults validation failed: defaults with ID '%s' already exists", d.Meta.ID)
+				result.addError("defaults", d.Meta.ID, rel, "defaults with ID '"+d.Meta.ID+"' already exists")
+				return nil
+			}
+			seenDefaults[d.Meta.ID] = struct{}{}
+			result.Defaults = append(result.Defaults, d)
+
 		case documentAmbiguous:
 			log.WithField("path", path).
-				Error("blueprint loader: document has both mixin: and blueprint: sections; skipping")
-			result.addError("file", "", rel, "document has both mixin and blueprint sections")
+				Error("blueprint loader: document has more than one of mixin:, blueprint:, and defaults: sections; skipping")
+			result.addError("file", "", rel, "document has more than one of mixin, blueprint, and defaults sections")
 
 		default:
 			log.WithField("path", path).
-				Warn("blueprint loader: document has neither mixin: nor blueprint: section; skipping")
+				Warn("blueprint loader: document has neither mixin:, blueprint:, nor defaults: section; skipping")
 		}
 
 		return nil
@@ -139,20 +161,31 @@ func classifyDocument(data []byte) (documentKind, error) {
 	var probe struct {
 		Blueprint *yaml.Node `yaml:"blueprint"`
 		Mixin     *yaml.Node `yaml:"mixin"`
+		Defaults  *yaml.Node `yaml:"defaults"`
 	}
 	if err := yaml.Unmarshal(data, &probe); err != nil {
 		return documentUnknown, err
 	}
 
-	hasBlueprint := probe.Blueprint != nil
-	hasMixin := probe.Mixin != nil
+	n := 0
+	if probe.Blueprint != nil {
+		n++
+	}
+	if probe.Mixin != nil {
+		n++
+	}
+	if probe.Defaults != nil {
+		n++
+	}
 	switch {
-	case hasBlueprint && hasMixin:
+	case n > 1:
 		return documentAmbiguous, nil
-	case hasMixin:
+	case probe.Mixin != nil:
 		return documentMixin, nil
-	case hasBlueprint:
+	case probe.Blueprint != nil:
 		return documentBlueprint, nil
+	case probe.Defaults != nil:
+		return documentDefaults, nil
 	default:
 		return documentUnknown, nil
 	}
@@ -172,6 +205,14 @@ func parseMixin(data []byte) (*Mixin, error) {
 		return nil, err
 	}
 	return &mixin, nil
+}
+
+func parseDefaults(data []byte) (*Defaults, error) {
+	var defaults Defaults
+	if err := yaml.Unmarshal(data, &defaults); err != nil {
+		return nil, err
+	}
+	return &defaults, nil
 }
 
 func (r *LoadResult) addError(kind, id, path, reason string) {
