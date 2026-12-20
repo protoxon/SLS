@@ -8,6 +8,17 @@ software:
     enabled: true
     url: https://github.com/protoxon/SLS/blob/main/software/spigot.yml
 
+  # Require eula=true in the software directory eula.txt before creating servers.
+  minecraft-eula: true
+
+  configs:
+    server.properties:
+      parser: properties
+      find:
+        server-ip: "0.0.0.0"
+        server-port: "{{server.build.default.port}}"
+        query.port: "{{server.build.default.port}}"
+
   images:
     "java_25": "ghcr.io/protoxon/images:java_25"
     "java_21": "ghcr.io/protoxon/images:java_21"
@@ -21,8 +32,8 @@ software:
     - java_16: ">=1.17 <=1.17.1"
     - java_17: ">=1.18 <=1.20.4"
     - java_21: ">=1.20.5 <=1.21.11"
-    - java_25: ">=1.21.12"
-    - default: java_21
+    - java_25: ">=26.1"
+    - default: java_25
 
   invocation: "java -Xms128M -XX:MaxRAMPercentage=95.0 -Dterminal.jline=false -Dterminal.ansi=true -Ddisable.watchdog=true -jar server.jar"
   stop-command: "stop"
@@ -73,25 +84,7 @@ software:
       fi
 
       cat > server.properties <<EOF
-      server-port=25565
-      server-ip=
-      max-players=50
       motd=SLS
-      allow-nether=false
-      online-mode=false
-      enable-command-block=true
-      spawn-protection=0
-      view-distance=12
-      EOF
-
-      cat > bukkit.yml <<EOF
-      settings:
-        allow-end: false
-      EOF
-
-      cat > spigot.yml <<EOF
-      settings:
-        bungeecord: true
       EOF
 
       printf "\033[1m\033[33mcontainer@sls~ \033[0mjava -version\n"
@@ -109,15 +102,7 @@ software:
     memory_limit: 4096
     swap: 0
     io_weight: 500
-    cpu_limit: 0
-    disk_space: 8192
+    cpu_limit: 200
+    disk_space: 4096
     threads: ""
     oom_disabled: true
-
-  configs:
-    server.properties:
-      parser: properties
-      find:
-        server-ip: "0.0.0.0"
-        server-port: "{{server.build.default.port}}"
-        query.port: "{{server.build.default.port}}"
