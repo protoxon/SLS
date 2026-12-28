@@ -22,10 +22,10 @@ import (
 	"github.com/creasty/defaults"
 	"github.com/google/uuid"
 	"github.com/mitchellh/colorstring"
-	"golang.org/x/sys/unix"
 	"github.com/protoxon/sls/daemon/system"
 	"github.com/protoxon/sls/internal/api"
 	"github.com/protoxon/sls/internal/configenv"
+	"golang.org/x/sys/unix"
 )
 
 var Path = "/etc/sls/daemon/config.yml"
@@ -296,6 +296,45 @@ type SystemConfiguration struct {
 	// The user that should own all of the server files, and be used for containers.
 	Username string `yaml:"username" default:"sls"`
 
+	// Passwd controls the mounting of a generated passwd files into containers started by SLS.
+	Passwd struct {
+		// Enable controls whether generated passwd files should be mounted into containers.
+		//
+		// By default this option is disabled and SLS will not mount any
+		// additional passwd files into containers.
+		Enable bool `yaml:"enabled" default:"false"`
+
+		// Directory is the directory on disk where the generated passwd files will be stored.
+		// This directory may be temporary as it will be re-created whenever SLS is started.
+		//
+		// This path **WILL** be both written to by SLS and mounted into containers created by
+		// SLS. If you are running SLS itself in a container, this path will need to be mounted
+		// into the SLS container as the exact path on the host, which should match the value
+		// specified here. If you are using SELinux, you will need to make sure this file has the
+		// correct SELinux context in order for containers to use it.
+		Directory string `yaml:"directory" default:"/run/sls/etc"`
+	} `yaml:"passwd"`
+
+	// MachineID controls the mounting of a generated `/etc/machine-id` file into containers started by SLS.
+	MachineID struct {
+		// Enable controls whether a generated machine-id file should be mounted
+		// into containers.
+		//
+		// By default this option is enabled and SLS will mount an additional
+		// machine-id file into containers.
+		Enable bool `yaml:"enabled" default:"true"`
+
+		// Directory is the directory on disk where the generated machine-id files will be stored.
+		// This directory may be temporary as it will be re-created whenever SLS is started.
+		//
+		// This path **WILL** be both written to by SLS and mounted into containers created by
+		// SLS. If you are running SLS itself in a container, this path will need to be mounted
+		// into the SLS container as the exact path on the host, which should match the value
+		// specified here. If you are using SELinux, you will need to make sure this file has the
+		// correct SELinux context in order for containers to use it.
+		Directory string `yaml:"directory" default:"/run/sls/machine-id"`
+	} `yaml:"machine_id"`
+
 	// Directory where the server data is stored at.
 	Data string `json:"-" yaml:"data" default:"/var/lib/sls/data"`
 	// Directory where state volumes are stored
@@ -396,6 +435,51 @@ func ConfigureDirectories() error {
 		return err
 	}
 
+	if config.System.Passwd.Enable {
+		log.WithField("path", config.System.Passwd.Directory).Debug("ensuring passwd directory exists")
+		if err := os.MkdirAll(config.System.Passwd.Directory, 0o755); err != nil { //nolint:gosec // files in here are mounted into containers
+			return err
+		}
+	}
+
+	if config.System.MachineID.Enable {
+		log.WithField("path", config.System.MachineID.Directory).Debug("ensuring machine-id directory exists")
+		if err := os.MkdirAll(config.System.MachineID.Directory, 0o755); err != nil { //nolint:gosec // files in here are mounted into containers
+			return err
+		}
+	}
+
+	return nil
+}
+
+// ConfigurePasswd generates required passwd files for use with containers started by SLS.
+func ConfigurePasswd() error {
+	passwd := config.System.Passwd
+	if !passwd.Enable {
+		return nil
+	}
+
+	v := []byte(fmt.Sprintf(
+		`root:x:0:
+container:x:%d:
+nogroup:x:65534:`,
+		config.System.User.Gid,
+	))
+	if err := os.WriteFile(filepath.Join(passwd.Directory, "group"), v, 0o644); err != nil { //nolint:gosec // mounted as /etc/group, which containers must be able to read
+		return fmt.Errorf("failed to write file to %s/group: %w", passwd.Directory, err)
+	}
+
+	v = []byte(fmt.Sprintf(
+		`root:x:0:0::/root:/bin/sh
+container:x:%d:%d::/home/container:/bin/sh
+nobody:x:65534:65534::/var/empty:/bin/sh
+`,
+		config.System.User.Uid,
+		config.System.User.Gid,
+	))
+	if err := os.WriteFile(filepath.Join(passwd.Directory, "passwd"), v, 0o644); err != nil { //nolint:gosec // mounted as /etc/passwd, which containers must be able to read
+		return fmt.Errorf("failed to write file to %s/passwd: %w", passwd.Directory, err)
+	}
 	return nil
 }
 

@@ -5,6 +5,8 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -202,6 +204,17 @@ func (e *Environment) InSituUpdate() error {
 func (e *Environment) Create() error {
 	ctx := context.Background()
 
+	cfg := config.Get()
+	if cfg.System.MachineID.Enable {
+		// Hytale wants a machine-id in order to encrypt tokens for the server. So
+		// write a machine-id file for the server that contains the server's ID.
+		p := filepath.Join(cfg.System.MachineID.Directory, e.Id)
+		machineID := append([]byte(e.Id), '\n')
+		if err := os.WriteFile(p, machineID, 0o644); err != nil { //nolint:gosec // mounted as /etc/machine-id, which the container user must be able to read
+			return errors.Wrapf(err, "failed to write machine-id (at '%s') for server '%s'", p, e.Id)
+		}
+	}
+
 	// If the container already exists don't hit the user with an error, just return
 	// the current information about it which is what we would do when creating the
 	// container anyways.
@@ -216,7 +229,7 @@ func (e *Environment) Create() error {
 		return errors.WithStackIf(err)
 	}
 
-	cfg := config.Get()
+	cfg = config.Get()
 	a := e.Configuration.Allocations()
 	evs := e.Configuration.EnvironmentVariables()
 	for i, v := range evs {

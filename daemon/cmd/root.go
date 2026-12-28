@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/apex/log"
-	"github.com/spf13/cobra"
 	"github.com/protoxon/sls/daemon/api"
 	"github.com/protoxon/sls/daemon/api/auth"
 	"github.com/protoxon/sls/daemon/api/router"
@@ -20,6 +19,7 @@ import (
 	"github.com/protoxon/sls/daemon/remote"
 	"github.com/protoxon/sls/daemon/server"
 	"github.com/protoxon/sls/daemon/system"
+	"github.com/spf13/cobra"
 )
 
 // Running is a daemon that has bound its API and is talking to a controller.
@@ -61,6 +61,10 @@ func Start(ctx context.Context) (*Running, error) {
 	if err := config.EnsureSLSUser(); err != nil {
 		cancel()
 		log.WithField("error", err).Fatal("failed to create sls system user")
+	}
+	if err := config.ConfigurePasswd(); err != nil {
+		cancel()
+		log.WithField("error", err).Fatal("failed to configure container passwd file")
 	}
 
 	log.WithFields(log.Fields{

@@ -63,6 +63,12 @@ system:
   tmp_directory: "/tmp/sls/daemon"
   timezone: ""
   username: "sls"
+  passwd:
+    enabled: false
+    directory: "/run/sls/etc"
+  machine_id:
+    enabled: true
+    directory: "/run/sls/machine-id"
   # Host paths that servers may bind into containers. A custom mount must live
   # under one of these directories.
   allowed_mounts: []
