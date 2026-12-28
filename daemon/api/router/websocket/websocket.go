@@ -25,14 +25,21 @@ import (
 // "send logs" request. It matches the default page size used by the logs API.
 const websocketLogCount = 100
 
+// writeTimeout is how long a single write to a websocket may take before the
+// connection is treated as broken.
+const writeTimeout = 10 * time.Second
+
 type Handler struct {
 	sync.RWMutex `json:"-"`
-	Connection   *websocket.Conn `json:"-"`
-	server       *server.Server
-	uuid         uuid.UUID
-	limiter      *LimiterBucket
-	claims       *Claims
-	listeners    sync.Once
+	// writeMu serializes writes to the connection, which supports only one
+	// concurrent writer.
+	writeMu    sync.Mutex
+	Connection *websocket.Conn `json:"-"`
+	server     *server.Server
+	uuid       uuid.UUID
+	limiter    *LimiterBucket
+	claims     *Claims
+	listeners  sync.Once
 	// reserve runs when the first console token is accepted. It reports
 	// whether this connection may take a session slot.
 	reserve func() error
@@ -124,9 +131,10 @@ func (h *Handler) SendJson(v Message) error {
 // unsafeSendJson sends JSON over the websocket, ignoring any higher-level
 // checks. Do not call this directly unless a response should be sent.
 func (h *Handler) unsafeSendJson(v interface{}) error {
-	h.Lock()
-	defer h.Unlock()
+	h.writeMu.Lock()
+	defer h.writeMu.Unlock()
 
+	_ = h.Connection.SetWriteDeadline(time.Now().Add(writeTimeout))
 	return h.Connection.WriteJSON(v)
 }
 
