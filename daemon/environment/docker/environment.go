@@ -57,6 +57,9 @@ type Environment struct {
 	// Tracks the environment state.
 	st *system.AtomicString
 
+	cmdWriteOnce sync.Once
+	cmdWriteSem  chan struct{}
+
 	cgroupMu   sync.Mutex
 	cgroupPath string
 	cpuLast    uint64
