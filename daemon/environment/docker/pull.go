@@ -17,18 +17,11 @@ import (
 
 // registryAuthB64ForImage returns the X-Registry-Auth header for pull operations.
 func registryAuthB64ForImage(img string) string {
-	var registryAuth *config.RegistryConfiguration
-	for registry, c := range config.Get().Docker.Registries {
-		if !strings.HasPrefix(img, registry) {
-			continue
-		}
-		log.WithField("registry", registry).Debug("using authentication for registry")
-		registryAuth = &c
-		break
-	}
+	registry, registryAuth := config.Get().Docker.RegistryCredentialsForImage(img)
 	if registryAuth == nil {
 		return ""
 	}
+	log.WithField("registry", registry).Debug("using authentication for registry")
 	b64, err := registryAuth.Base64()
 	if err != nil {
 		log.WithError(err).Error("failed to get registry auth credentials")
