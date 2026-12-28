@@ -77,8 +77,13 @@ func (fs *Filesystem) HasSpaceAvailable(allowStaleValue bool) bool {
 		log.WithField("root", fs.Path()).WithField("error", err).Warn("failed to determine root fs directory size")
 	}
 
+	// If space is 0 just return true, meaning unlimited.
 	if fs.MaxDisk() == 0 {
 		return true
+	}
+
+	if err != nil || fs.walkFailed.Load() {
+		return false
 	}
 
 	return size <= fs.MaxDisk()
@@ -133,26 +138,65 @@ func (fs *Filesystem) walkDiskUsage() (int64, error) {
 	fs.lookupInProgress.Store(true)
 	defer fs.lookupInProgress.Store(false)
 
-	fs.mu.Lock()
-	fs.walking = true
-	fs.walkDirty = false
-	fs.walkReserved = fs.reserved
-	fs.mu.Unlock()
+	var (
+		usage int64
+		err   error
+	)
+	for attempt := 0; attempt < 2; attempt++ {
+		// Writes are not blocked while walking the directory, so keep track of the space reserved for
+		// writes that are in progress at any point during the walk.
+		fs.mu.Lock()
+		fs.walking = true
+		fs.walkDirty = false
+		fs.walkReserved = fs.reserved
+		fs.mu.Unlock()
 
-	size, err := fs.DirectorySize(fs.Path())
+		var size int64
+		size, err = fs.DirectorySize(fs.Path())
 
-	fs.mu.Lock()
-	usage := size + fs.walkReserved
-	fs.walking = false
+		fs.mu.Lock()
+		usage = size + fs.walkReserved
+		dirty := fs.walkDirty
+		if err != nil {
+			// A walk that failed part of the way through has only counted some of the files, so
+			// never lower the usage because of one.
+			usage = max(usage, fs.quota.Usage())
+		} else if dirty && attempt == 0 {
+			// A write completed while the walk was running and may have landed
+			// in a directory the walk had already visited; retry once to settle.
+			fs.walking = false
+			fs.mu.Unlock()
+			continue
+		} else if dirty {
+			// Writes are still completing continuously during the retry walk;
+			// avoid lowering cached usage below what was tracked.
+			usage = max(usage, fs.quota.Usage())
+		}
+		fs.walkFailed.Store(err != nil)
+		fs.quota.SetUsage(usage)
+		fs.walking = false
+		fs.mu.Unlock()
+		break
+	}
+
+	// Always record the lookup, even if there is an error, so that a persistent error does not
+	// cause the disk to be walked on every call.
 	fs.lastLookupTime.Set(time.Now())
-	fs.quota.SetUsage(usage)
-	fs.mu.Unlock()
 
 	return usage, err
 }
 
+// fileDiskSize returns the larger of a regular file's logical size and its
+// allocated block size, matching du-like accounting for sparse and non-sparse files.
 func fileDiskSize(info os.FileInfo) int64 {
-	return info.Size()
+	size := info.Size()
+	if st, ok := info.Sys().(*syscall.Stat_t); ok {
+		allocated := st.Blocks * 512
+		if allocated > size {
+			size = allocated
+		}
+	}
+	return size
 }
 
 func freedBy(info os.FileInfo) int64 {

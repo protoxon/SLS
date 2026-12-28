@@ -57,9 +57,13 @@ func statFromFile(f *os.File) (Stat, error) {
 			return Stat{}, err
 		}
 	}
+	mime := "application/octet-stream"
+	if s.IsDir() {
+		mime = "inode/directory"
+	}
 	st := Stat{
 		FileInfo: s,
-		Mimetype: "inode/directory",
+		Mimetype: mime,
 	}
 	if m != nil {
 		st.Mimetype = m.String()
@@ -86,7 +90,7 @@ func (fs *Filesystem) Stat(p string) (Stat, error) {
 		return Stat{FileInfo: info, Mimetype: "inode/directory"}, nil
 	}
 	if !info.Mode().IsRegular() {
-		return Stat{}, &Error{code: ErrCodeNotRegular, resolved: p, err: ErrNotRegular}
+		return Stat{FileInfo: info, Mimetype: "application/octet-stream"}, nil
 	}
 	f, err := fs.openRegular(clean)
 	if err != nil {

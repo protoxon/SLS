@@ -959,17 +959,23 @@ func (fs *Filesystem) Copy(p string) error {
 // TruncateRootDirectory removes _all_ files and directories from a server's
 // data directory and resets the used disk space to zero.
 func (fs *Filesystem) TruncateRootDirectory() error {
-	if err := os.RemoveAll(fs.Path()); err != nil {
+	root, err := fs.openRoot()
+	if err != nil {
 		return err
 	}
-	if err := os.Mkdir(fs.Path(), 0o755); err != nil {
+	entries, err := rootDirFS{root}.ReadDir(".")
+	if err != nil {
 		return err
 	}
-	if err := fs.ReopenRoot(); err != nil {
-		return err
+	for _, e := range entries {
+		if err := root.RemoveAll(e.Name()); err != nil {
+			return err
+		}
 	}
+
 	fs.mu.Lock()
 	defer fs.mu.Unlock()
+	// Space reserved by writes that are still in progress remains in use.
 	fs.quota.SetUsage(fs.reserved)
 	if fs.isTest {
 		fs.quota.SetLimit(0)

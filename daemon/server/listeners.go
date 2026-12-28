@@ -66,7 +66,7 @@ func (s *Server) processConsoleOutputEvent(v []byte) {
 
 	// If the console is being throttled, do nothing else with it, we don't want
 	// to waste time.
-	if !s.Throttler().Allow() {
+	if !s.Throttler().AllowBytes(len(v)) {
 		return
 	}
 
