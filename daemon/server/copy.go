@@ -1,7 +1,6 @@
 package server
 
 import (
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -26,7 +25,6 @@ func (s *Server) PerformCopy() error {
 	cfg := config.Get()
 	rootDir := cfg.System.RootDirectory
 	allowed := cfg.System.AllowedMounts
-	destRoot := s.Filesystem().Path()
 
 	for _, entry := range copyList {
 		sourceSpec := strings.TrimSpace(entry.Source)
@@ -36,7 +34,6 @@ func (s *Server) PerformCopy() error {
 			continue
 		}
 
-		// Resolve source to absolute path; allow under root or allowed mounts
 		var absSource string
 		if filepath.IsAbs(sourceSpec) {
 			var err error
@@ -54,26 +51,19 @@ func (s *Server) PerformCopy() error {
 			continue
 		}
 
-		// Target must be under server filesystem
-		targetClean := filepath.Clean(targetSpec)
-		if targetClean == ".." || strings.HasPrefix(targetClean, ".."+string(filepath.Separator)) {
-			s.Log().WithField("target", targetSpec).Warn("copy: target escapes server filesystem, skipping")
-			continue
-		}
-		absDest := filepath.Join(destRoot, targetClean)
-		if !filesystem.WithinPath(absDest, destRoot) {
+		targetClean := filepath.ToSlash(filepath.Clean(targetSpec))
+		if targetClean == ".." || strings.HasPrefix(targetClean, "../") {
 			s.Log().WithField("target", targetSpec).Warn("copy: target escapes server filesystem, skipping")
 			continue
 		}
 
-		if err := copyPath(s.Log(), absSource, absDest); err != nil {
-			s.Log().WithError(err).WithField("source", absSource).WithField("target", absDest).Warn("copy: failed to copy")
+		if err := copyPath(s.Filesystem(), s.Log(), absSource, targetClean); err != nil {
+			s.Log().WithError(err).WithField("source", absSource).WithField("target", targetClean).Warn("copy: failed to copy")
 			continue
 		}
 
-		// Ensure copied files are owned by the server user
-		if err := filesystem.ChownRecursiveUnsafe(absDest); err != nil {
-			s.Log().WithError(err).WithField("path", absDest).Warn("copy: failed to chown target")
+		if err := s.Filesystem().Chown(targetClean); err != nil {
+			s.Log().WithError(err).WithField("path", targetClean).Warn("copy: failed to chown target")
 		}
 	}
 
@@ -91,41 +81,31 @@ func isCopySourceAllowed(absSource, rootDir string, allowed []string) bool {
 	return isSourceAllowed(absSource, allowed)
 }
 
-func copyPath(log *log.Entry, src, dst string) error {
+func copyPath(fsys *filesystem.Filesystem, log *log.Entry, src, dst string) error {
 	info, err := os.Stat(src)
 	if err != nil {
 		return errors.Wrap(err, "stat source")
 	}
 	if info.IsDir() {
-		return copyDir(log, src, dst)
+		return copyDir(fsys, log, src, dst)
 	}
-	return copyFile(src, dst, info.Mode())
+	return copyFile(fsys, src, dst, info)
 }
 
-func copyFile(src, dst string, mode fs.FileMode) error {
+func copyFile(fsys *filesystem.Filesystem, src, dst string, info os.FileInfo) error {
 	in, err := os.Open(src)
 	if err != nil {
 		return errors.Wrap(err, "open source")
 	}
 	defer in.Close()
 
-	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
-		return errors.Wrap(err, "mkdir destination parent")
-	}
-
-	out, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, mode.Perm())
-	if err != nil {
-		return errors.Wrap(err, "create destination")
-	}
-	defer out.Close()
-
-	if _, err := io.Copy(out, in); err != nil {
-		return errors.Wrap(err, "copy content")
+	if err := fsys.Write(dst, in, info.Size(), info.Mode()); err != nil {
+		return errors.Wrap(err, "write destination")
 	}
 	return nil
 }
 
-func copyDir(log *log.Entry, srcRoot, dstRoot string) error {
+func copyDir(fsys *filesystem.Filesystem, log *log.Entry, srcRoot, dstRoot string) error {
 	return filepath.WalkDir(srcRoot, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -134,10 +114,16 @@ func copyDir(log *log.Entry, srcRoot, dstRoot string) error {
 		if err != nil {
 			return errors.Wrap(err, "rel path")
 		}
-		dest := filepath.Join(dstRoot, rel)
+		dest := dstRoot
+		if rel != "." {
+			dest = filepath.ToSlash(filepath.Join(dstRoot, rel))
+		}
 
 		if d.IsDir() {
-			return os.MkdirAll(dest, 0o755)
+			if dest == "." || dest == "" {
+				return nil
+			}
+			return fsys.CreateDirectory(filepath.Base(dest), filepath.ToSlash(filepath.Dir(dest)))
 		}
 
 		info, err := d.Info()
@@ -148,6 +134,6 @@ func copyDir(log *log.Entry, srcRoot, dstRoot string) error {
 			log.WithField("path", path).Debug("copy: skipping non-regular file")
 			return nil
 		}
-		return copyFile(path, dest, info.Mode())
+		return copyFile(fsys, path, dest, info)
 	})
 }

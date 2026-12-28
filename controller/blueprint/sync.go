@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -208,7 +209,16 @@ func syncGitSource(root string, src config.BlueprintSource) error {
 	if err != nil {
 		return errors.Wrap(err, "path")
 	}
-	info, err := os.Stat(srcDir)
+	cacheRoot, err := os.OpenRoot(cacheDir)
+	if err != nil {
+		return errors.Wrap(err, "open source cache")
+	}
+	defer cacheRoot.Close()
+	relPath, err := cleanRelative(repoPath)
+	if err != nil {
+		return errors.Wrap(err, "path")
+	}
+	info, err := cacheRoot.Stat(relPath)
 	if err != nil {
 		return errors.Wrapf(err, "path %q not found in repository", repoPath)
 	}
@@ -411,22 +421,41 @@ func isSSHGitURL(rawURL string) bool {
 	}
 }
 
+// cleanRelative normalizes a path relative to an os.Root. Leading slashes are
+// stripped before cleaning so traversal sequences such as "/../foo" are rejected.
+func cleanRelative(p string) (string, error) {
+	trimmed := strings.TrimLeft(filepath.ToSlash(p), "/")
+	if trimmed == "" {
+		return ".", nil
+	}
+	cleaned := path.Clean(trimmed)
+	if cleaned == ".." || strings.HasPrefix(cleaned, "../") || path.IsAbs(cleaned) {
+		return "", errors.Errorf("path %q escapes parent", p)
+	}
+	return cleaned, nil
+}
+
 // resolveUnderRoot joins root/rel and ensures the result stays under root.
 func resolveUnderRoot(root, rel string) (string, error) {
 	cleanRoot, err := filepath.Abs(root)
 	if err != nil {
 		return "", err
 	}
-	target := filepath.Join(cleanRoot, filepath.Clean(rel))
-	target, err = filepath.Abs(target)
+	cleaned, err := cleanRelative(rel)
 	if err != nil {
 		return "", err
 	}
-	sep := string(os.PathSeparator)
-	if target != cleanRoot && !strings.HasPrefix(target, cleanRoot+sep) {
-		return "", errors.Errorf("path %q escapes %q", rel, root)
+	if cleaned == "." {
+		return cleanRoot, nil
 	}
-	return target, nil
+	return filepath.Join(cleanRoot, filepath.FromSlash(cleaned)), nil
+}
+
+func openRoot(dir string) (*os.Root, error) {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return nil, err
+	}
+	return os.OpenRoot(dir)
 }
 
 // mirrorTree copies src into dst (create/overwrite), then removes files that
@@ -440,11 +469,17 @@ func mirrorTree(src, dst, manifestPath string, meta manifestMeta) error {
 	prev := m.Files
 	current := make(map[string]struct{})
 
-	if err := filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
+	destRoot, err := openRoot(dst)
+	if err != nil {
+		return err
+	}
+	defer destRoot.Close()
+
+	if err := filepath.Walk(src, func(walkPath string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
 		}
-		rel, err := filepath.Rel(src, path)
+		rel, err := filepath.Rel(src, walkPath)
 		if err != nil {
 			return err
 		}
@@ -453,20 +488,24 @@ func mirrorTree(src, dst, manifestPath string, meta manifestMeta) error {
 				return filepath.SkipDir
 			}
 			if rel == "." {
-				return os.MkdirAll(dst, 0o700)
+				return nil
 			}
-			return os.MkdirAll(filepath.Join(dst, rel), 0o700)
+			clean, err := cleanRelative(rel)
+			if err != nil {
+				return errors.Wrapf(err, "mirror path %q", rel)
+			}
+			return destRoot.MkdirAll(clean, 0o700)
 		}
 		if strings.HasPrefix(rel, ".git"+string(os.PathSeparator)) {
 			return nil
 		}
 		rel = filepath.ToSlash(rel)
-		target, err := resolveUnderRoot(dst, filepath.FromSlash(rel))
+		clean, err := cleanRelative(rel)
 		if err != nil {
 			return errors.Wrapf(err, "mirror path %q", rel)
 		}
 		current[rel] = struct{}{}
-		return copyFile(path, target, info.Mode())
+		return copyFile(walkPath, destRoot, clean, info.Mode())
 	}); err != nil {
 		return err
 	}
@@ -475,14 +514,14 @@ func mirrorTree(src, dst, manifestPath string, meta manifestMeta) error {
 		if _, ok := current[rel]; ok {
 			continue
 		}
-		target, err := resolveUnderRoot(dst, filepath.FromSlash(rel))
+		clean, err := cleanRelative(rel)
 		if err != nil {
 			log.WithError(err).
 				WithField("rel", rel).
 				Warn("blueprint sync: ignoring stale manifest path that escapes dest")
 			continue
 		}
-		if err := os.Remove(target); err != nil && !os.IsNotExist(err) {
+		if err := destRoot.Remove(clean); err != nil && !os.IsNotExist(err) {
 			return errors.Wrapf(err, "remove stale %s", rel)
 		}
 		removeEmptyParents(dst, filepath.Dir(filepath.FromSlash(rel)))
@@ -580,18 +619,24 @@ func pruneOrphanedSource(root, cacheRoot, key string, claimed map[string]struct{
 	if m.URL != "" {
 		entry = entry.WithField("url", m.URL)
 	}
+	rootFS, err := os.OpenRoot(root)
+	if err != nil {
+		entry.WithError(err).Warn("blueprint sync: open blueprints root")
+		return
+	}
+	defer rootFS.Close()
 	for rel := range m.Files {
 		p := manifestRootPath(dest, rel)
 		if _, ok := claimed[p]; ok {
 			continue
 		}
-		target, err := resolveUnderRoot(root, filepath.FromSlash(p))
+		clean, err := cleanRelative(p)
 		if err != nil {
 			entry.WithError(err).WithField("path", p).
 				Warn("blueprint sync: ignoring removed source path that escapes root")
 			continue
 		}
-		if err := os.Remove(target); err != nil {
+		if err := rootFS.Remove(clean); err != nil {
 			if !os.IsNotExist(err) {
 				entry.WithError(err).WithField("path", p).Warn("blueprint sync: remove file from removed source")
 			}
@@ -617,12 +662,17 @@ func manifestRootPath(dest, rel string) string {
 }
 
 func allFilesExist(root string, files map[string]struct{}) bool {
+	rootFS, err := os.OpenRoot(root)
+	if err != nil {
+		return false
+	}
+	defer rootFS.Close()
 	for rel := range files {
-		target, err := resolveUnderRoot(root, filepath.FromSlash(rel))
+		clean, err := cleanRelative(rel)
 		if err != nil {
 			return false
 		}
-		if _, err := os.Lstat(target); err != nil {
+		if _, err := rootFS.Lstat(clean); err != nil {
 			return false
 		}
 	}
@@ -638,12 +688,17 @@ func isSourceCacheKey(s string) bool {
 }
 
 func removeEmptyParents(root, rel string) {
+	rootFS, err := os.OpenRoot(root)
+	if err != nil {
+		return
+	}
+	defer rootFS.Close()
 	for rel != "." && rel != "" && rel != string(os.PathSeparator) {
-		dir, err := resolveUnderRoot(root, rel)
+		clean, err := cleanRelative(rel)
 		if err != nil {
 			return
 		}
-		if err := os.Remove(dir); err != nil {
+		if err := rootFS.Remove(clean); err != nil {
 			return
 		}
 		rel = filepath.Dir(rel)
@@ -701,34 +756,36 @@ func writeManifest(path string, meta manifestMeta, files map[string]struct{}) er
 	return os.Rename(tmp, path)
 }
 
-func copyFile(src, dst string, mode os.FileMode) error {
+func copyFile(src string, destRoot *os.Root, destRel string, mode os.FileMode) error {
 	in, err := os.Open(src)
 	if err != nil {
 		return err
 	}
 	defer in.Close()
 
-	if err := os.MkdirAll(filepath.Dir(dst), 0o700); err != nil {
-		return err
+	if dir := path.Dir(destRel); dir != "." {
+		if err := destRoot.MkdirAll(dir, 0o700); err != nil {
+			return err
+		}
 	}
 
-	tmp := dst + ".tmp"
-	out, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, mode.Perm())
+	tmp := destRel + ".tmp"
+	out, err := destRoot.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, mode.Perm())
 	if err != nil {
 		return err
 	}
 	_, copyErr := io.Copy(out, in)
 	closeErr := out.Close()
 	if copyErr != nil {
-		_ = os.Remove(tmp)
+		_ = destRoot.Remove(tmp)
 		return copyErr
 	}
 	if closeErr != nil {
-		_ = os.Remove(tmp)
+		_ = destRoot.Remove(tmp)
 		return closeErr
 	}
-	if err := os.Rename(tmp, dst); err != nil {
-		_ = os.Remove(tmp)
+	if err := destRoot.Rename(tmp, destRel); err != nil {
+		_ = destRoot.Remove(tmp)
 		return err
 	}
 	return nil

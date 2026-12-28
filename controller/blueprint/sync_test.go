@@ -370,6 +370,28 @@ func TestResolveUnderRootRejectsEscape(t *testing.T) {
 	if _, err := resolveUnderRoot(root, "../outside"); err == nil {
 		t.Fatal("expected escape to fail")
 	}
+	if _, err := resolveUnderRoot(root, "/../outside"); err == nil {
+		t.Fatal("expected absolute traversal to fail")
+	}
+}
+
+func TestMirrorTreeDoesNotFollowEscapingDestSymlink(t *testing.T) {
+	dst := t.TempDir()
+	src := t.TempDir()
+	outside := t.TempDir()
+	writeFile(t, filepath.Join(src, "ok.yaml"), "x")
+	if err := os.Symlink(outside, filepath.Join(dst, "escape")); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(src, "escape", "pwn.yaml"), "nope")
+
+	manifest := filepath.Join(t.TempDir(), "m.files")
+	if err := mirrorTree(src, dst, manifest, manifestMeta{Dest: "."}); err == nil {
+		t.Fatal("expected dest symlink escape to fail")
+	}
+	if _, err := os.Stat(filepath.Join(outside, "pwn.yaml")); !os.IsNotExist(err) {
+		t.Fatal("mirror wrote through an escaping dest symlink")
+	}
 }
 
 func writeGitRepo(t *testing.T, dir string, files map[string]string) {

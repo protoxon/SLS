@@ -326,22 +326,26 @@ func resolveVolumeDir(v models.Volume, volumesRoot string) (string, error) {
 	if sub == "" {
 		return absResolved, nil
 	}
-	rootReal, err := filepath.EvalSymlinks(absResolved)
+	root, err := os.OpenRoot(absResolved)
 	if err != nil {
-		return "", errors.Wrapf(err, "volume '%s': failed to resolve source path: %s", name, absResolved)
+		return "", errors.Wrapf(err, "volume '%s': failed to open source path: %s", name, absResolved)
 	}
-	dir := filepath.Join(rootReal, filepath.FromSlash(sub))
-	info, err := os.Stat(dir)
+	defer root.Close()
+	info, err := root.Stat(filepath.FromSlash(sub))
 	if err != nil {
 		if os.IsNotExist(err) {
 			return "", errors.Wrapf(ErrInvalidServerConfig, "volume '%s': path %s does not exist", name, sub)
 		}
-		return "", errors.Wrapf(err, "volume '%s': failed to check path %s", name, sub)
+		return "", errors.Wrapf(ErrInvalidServerConfig, "volume '%s': path %s escapes the volume", name, sub)
 	}
 	if !info.IsDir() {
 		return "", errors.Wrapf(ErrInvalidServerConfig, "volume '%s': path %s is not a directory", name, sub)
 	}
-	real, err := filepath.EvalSymlinks(dir)
+	rootReal, err := filepath.EvalSymlinks(absResolved)
+	if err != nil {
+		return "", errors.Wrapf(err, "volume '%s': failed to resolve source path: %s", name, absResolved)
+	}
+	real, err := filepath.EvalSymlinks(filepath.Join(rootReal, filepath.FromSlash(sub)))
 	if err != nil {
 		return "", errors.Wrapf(err, "volume '%s': failed to resolve path %s", name, sub)
 	}
