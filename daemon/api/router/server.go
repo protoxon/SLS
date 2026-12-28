@@ -23,6 +23,8 @@ func New(resources *Resources) *Router {
 		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       5 * time.Minute,
 		Handler:           router.Configure(),
+		// Pass "OPTIONS *" requests to the handler like any other request.
+		DisableGeneralOptionsHandler: true,
 	}
 	return router
 }

@@ -24,6 +24,12 @@ func (r *Router) postCreateServer(c *gin.Context) {
 		return
 	}
 
+	// A server can only exist once on an instance.
+	if _, ok := r.ServerManager.Get(req.Id); ok {
+		httperror.JSON(c, http.StatusConflict, "A server with this identifier already exists on this instance.", "")
+		return
+	}
+
 	// create the server
 	s, err := r.ServerManager.InitServer(c.Request.Context(), req)
 	if err != nil {

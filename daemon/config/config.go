@@ -75,7 +75,7 @@ type Configuration struct {
 	// additional origins.
 	AllowedOrigins []string `json:"allowed_origins" yaml:"allowed_origins"`
 
-	// AllowCORSPrivateNetwork sets the `Access-Control-Request-Private-Network` header which
+	// AllowCORSPrivateNetwork sets the `Access-Control-Allow-Private-Network` header which
 	// allows client browsers to make requests to messages IP addresses over HTTP.  This setting
 	// is only required by users running the daemon without SSL certificates and using messages IP
 	// addresses in order to connect. Most users should NOT enable this setting.
@@ -168,6 +168,10 @@ type ApiConfiguration struct {
 		CertificateFile string `json:"cert" yaml:"cert" default:"/etc/ssl/certs/sls.crt"`
 		KeyFile         string `json:"key" yaml:"key" default:"/etc/ssl/private/sls.key"`
 	}
+
+	// TrustedProxies is the list of proxy addresses or CIDRs whose
+	// X-Forwarded-For headers are trusted when determining the client IP.
+	TrustedProxies []string `json:"trusted_proxies" yaml:"trusted_proxies"`
 }
 
 // ListenEnabled reports whether the API binds a TCP listener.

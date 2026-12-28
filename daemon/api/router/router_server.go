@@ -167,6 +167,10 @@ func postServerCommands(c *gin.Context) {
 	if err := c.BindJSON(&data); err != nil {
 		return
 	}
+	if len(data.Commands) > maxBatchFileEntries {
+		httperror.AbortWithJSON(c, http.StatusBadRequest, "too many commands", "Cannot send more than the maximum allowed number of commands in a single request.")
+		return
+	}
 
 	for _, command := range data.Commands {
 		if err := s.Environment.SendCommand(command); err != nil {

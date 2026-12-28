@@ -53,6 +53,8 @@ api:
     enabled: true
     cert: "/etc/ssl/certs/sls.crt"
     key: "/etc/ssl/private/sls.key"
+  # Proxy addresses or CIDRs whose X-Forwarded-For headers are trusted.
+  trusted_proxies: []
 
 system:
   root_directory: "/var/lib/sls"

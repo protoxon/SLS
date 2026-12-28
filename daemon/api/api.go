@@ -95,11 +95,12 @@ func (api *Api) Run() {
 		api.UnixListener = unixLis
 		base := api.Router.HTTPServer
 		api.unixServer = &http.Server{
-			Handler:           base.Handler,
-			ReadHeaderTimeout: base.ReadHeaderTimeout,
-			ReadTimeout:       base.ReadTimeout,
-			WriteTimeout:      base.WriteTimeout,
-			IdleTimeout:       base.IdleTimeout,
+			Handler:                      base.Handler,
+			ReadHeaderTimeout:            base.ReadHeaderTimeout,
+			ReadTimeout:                  base.ReadTimeout,
+			WriteTimeout:                 base.WriteTimeout,
+			IdleTimeout:                  base.IdleTimeout,
+			DisableGeneralOptionsHandler: true,
 		}
 		go func() {
 			if err := api.unixServer.Serve(unixLis); err != nil && !errors.Is(err, http.ErrServerClosed) && !errors.Is(err, net.ErrClosed) {

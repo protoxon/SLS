@@ -5,10 +5,14 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/protoxon/sls/daemon/api/router/middleware"
+	"github.com/protoxon/sls/daemon/config"
 )
 
 // maxJSONRequestBodySize caps the request body size for JSON API endpoints.
 const maxJSONRequestBodySize int64 = 16 << 20
+
+// maxBatchFileEntries caps the number of entries processed in a single request.
+const maxBatchFileEntries = 1000
 
 // limitJSONBody bounds request bodies on JSON endpoints.
 func limitJSONBody(limit int64) gin.HandlerFunc {
@@ -26,6 +30,13 @@ func (r *Router) Configure() *gin.Engine {
 
 	router := gin.New()
 	router.Use(gin.Recovery())
+	var proxies []string
+	if cfg := config.Get(); cfg != nil {
+		proxies = cfg.Api.TrustedProxies
+	}
+	if err := router.SetTrustedProxies(proxies); err != nil {
+		panic(err)
+	}
 
 	router.Use(middleware.AttachRequestID(), middleware.CaptureErrors(), middleware.SetAccessControlHeaders())
 
