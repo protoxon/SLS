@@ -147,6 +147,14 @@ docker:
   installer_limits:
     memory: 4096
     cpu: 200
+  # CFS scheduling window in microseconds. Server quotas scale with it.
+  cpu_period: 100000
+  cpu_burst:
+    enabled: true
+    # Burst size relative to the server quota, capped at 100 by the kernel.
+    percent: 100
+  # Relative CFS weight when the host is saturated. 0 leaves the engine default.
+  cpu_shares: 0
   overhead:
     # false uses the built-in multipliers: 1.15 under 2048 MB, 1.10 under 4096 MB,
     # otherwise default_multiplier.

@@ -75,6 +75,28 @@ type DockerConfiguration struct {
 		Cpu    int64 `json:"cpu" yaml:"cpu" default:"200"`
 	} `json:"installer_limits" yaml:"installer_limits"`
 
+	// CpuPeriod is the length of a CFS scheduling window in microseconds. Server
+	// quotas scale with it, so the configured CPU limits stay the same. A shorter
+	// period reduces the worst case throttle latency at the cost of additional
+	// scheduler overhead.
+	CpuPeriod int64 `json:"cpu_period" yaml:"cpu_period" default:"100000"`
+
+	// CpuBurst allows containers to bank unused CFS quota within a period and spend
+	// it on short spikes without raising their long term CPU limit. Percent sizes the
+	// burst relative to a server's quota and is capped at 100 by the kernel. Requires
+	// Linux 5.14 or newer, it is skipped silently otherwise.
+	CpuBurst struct {
+		Enabled bool  `json:"enabled" yaml:"enabled" default:"true"`
+		Percent int64 `json:"percent" yaml:"percent" default:"100"`
+	} `json:"cpu_burst" yaml:"cpu_burst"`
+
+	// CpuShares is the relative CFS weight of server containers when the host is
+	// fully saturated, it limits nothing on an idle host. Zero leaves containers
+	// at the engine default. Wings historically set 1024, which cgroup v2 converts
+	// to less than half of the default weight, set that value to restore the old
+	// bias towards host system services.
+	CpuShares int64 `json:"cpu_shares" yaml:"cpu_shares" default:"0"`
+
 	// Overhead controls the memory overhead given to all containers to circumvent certain
 	// software such as the JVM not staying below the maximum memory limit.
 	Overhead Overhead `json:"overhead" yaml:"overhead"`
@@ -102,6 +124,12 @@ type DockerConfiguration struct {
 	// ImagePullSchedule is a five-field cron expression used when ImagePullPolicy is Schedule.
 	// If Schedule is selected and this is empty, it defaults to 0 1 1 * * (see DefaultImagePullSchedule).
 	ImagePullSchedule string `json:"image_pull_schedule" yaml:"image_pull_schedule" default:"0 1 1 * *"`
+}
+
+// CpuPeriodMicroseconds returns the configured CFS period clamped to the range
+// the kernel accepts.
+func (c DockerConfiguration) CpuPeriodMicroseconds() int64 {
+	return min(max(c.CpuPeriod, 1_000), 1_000_000)
 }
 
 func (c DockerConfiguration) ContainerLogConfig() container.LogConfig {
