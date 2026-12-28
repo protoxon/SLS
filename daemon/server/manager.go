@@ -222,6 +222,9 @@ func (m *Manager) initServer(ctx context.Context, req models.ServerConfiguration
 	if !id.Valid(req.Id) {
 		return nil, errors.Wrap(ErrInvalidServerConfig, "invalid server id")
 	}
+	if req.ProcessConfiguration == nil {
+		return nil, errors.New("server: configuration returned by Controller is missing process configuration")
+	}
 	s, err := New(m.client)
 	if err != nil {
 		return nil, err
@@ -486,6 +489,17 @@ func (m *Manager) loadConfigs(ctx context.Context, servers []models.ServerConfig
 	for _, data := range servers {
 		s := data
 		pool.Submit(func() {
+			if existing, ok := m.Get(s.Id); ok && existing != nil {
+				if err := existing.SyncWithConfiguration(s); err != nil {
+					log.WithField("server", s.Id).WithField("error", err).Error("failed to refresh server configuration, skipping...")
+					return
+				}
+				if existing.Filesystem() != nil {
+					existing.Filesystem().SetDiskLimit(existing.DiskSpace())
+				}
+				existing.SyncWithEnvironment()
+				return
+			}
 			_, err := m.InitServer(ctx, s)
 			if err != nil {
 				log.WithField("server", s.Id).WithField("error", err).Error("failed to load server, skipping...")

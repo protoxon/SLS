@@ -17,7 +17,7 @@ import (
 // - {{server.build.default.ip}} -> build.default.ip
 // - {{server.build.memory}} -> build.memory
 func (s *Server) buildServerDataJSON() ([]byte, error) {
-	cfg := s.Config()
+	cfg := s.cfg.snapshot()
 
 	serverData := map[string]interface{}{
 		"build": map[string]interface{}{
@@ -45,7 +45,12 @@ func (s *Server) UpdateConfigurationFiles() {
 	pool := workerpool.New(runtime.NumCPU())
 
 	s.Log().Debug("acquiring process configuration files...")
-	files := s.ProcessConfiguration().ConfigurationFiles
+	proc := s.ProcessConfiguration()
+	if proc == nil {
+		s.Log().Warn("skipping configuration file update because process configuration is missing")
+		return
+	}
+	files := proc.ConfigurationFiles
 	s.Log().Debug("acquired process configuration files")
 
 	// Build server data JSON once for all files

@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/apex/log"
@@ -14,20 +15,19 @@ import (
 )
 
 type diskSpaceLimiter struct {
-	o      sync.Once
-	mu     sync.Mutex
+	o      atomic.Pointer[sync.Once]
 	server *Server
 }
 
 func newDiskLimiter(s *Server) *diskSpaceLimiter {
-	return &diskSpaceLimiter{server: s}
+	dsl := &diskSpaceLimiter{server: s}
+	dsl.o.Store(&sync.Once{})
+	return dsl
 }
 
 // Reset the disk space limiter status.
 func (dsl *diskSpaceLimiter) Reset() {
-	dsl.mu.Lock()
-	dsl.o = sync.Once{}
-	dsl.mu.Unlock()
+	dsl.o.Store(&sync.Once{})
 }
 
 // Trigger the disk space limiter which will attempt to stop a running server instance within
@@ -36,7 +36,16 @@ func (dsl *diskSpaceLimiter) Reset() {
 // This function is only executed one time, so whenever a server is marked as booting the limiter
 // should be reset, so it can properly be triggered as needed.
 func (dsl *diskSpaceLimiter) Trigger() {
-	dsl.o.Do(func() {
+	once := dsl.o.Load()
+	if once == nil {
+		fresh := &sync.Once{}
+		if dsl.o.CompareAndSwap(nil, fresh) {
+			once = fresh
+		} else {
+			once = dsl.o.Load()
+		}
+	}
+	once.Do(func() {
 		dsl.server.PublishConsoleOutputFromDaemon("Server is exceeding the assigned disk space limit, stopping process now.")
 		if err := dsl.server.Environment.WaitForStop(dsl.server.Context(), time.Minute, true); err != nil {
 			dsl.server.Log().WithField("error", err).Error("failed to stop server after exceeding space limit!")
@@ -50,10 +59,10 @@ func (dsl *diskSpaceLimiter) Trigger() {
 // output lines to determine if the server is started yet, and if the output is
 // not being throttled, will send the data over to the websocket.
 func (s *Server) processConsoleOutputEvent(v []byte) {
-	// Always process the console output, but do this in a separate thread since we
-	// don't really care about side effects from this call, and don't want it to block
-	// the console sending logic.
-	go s.onConsoleOutput(v)
+	// Always check the console output, including lines that are throttled, so that
+	// the line marking the server as started is not missed. Lines are checked in
+	// the order they are read.
+	s.onConsoleOutput(v)
 
 	// If the console is being throttled, do nothing else with it, we don't want
 	// to waste time.
@@ -72,13 +81,18 @@ func (s *Server) StartEventListeners() {
 	limit := newDiskLimiter(s)
 
 	s.Log().Debug("registering event listeners: console, state, resources...")
-	s.Environment.Events().On(c)
+	envEvents := s.Environment.Events()
+	envEvents.On(c)
 	s.Environment.SetLogCallback(s.processConsoleOutputEvent)
 
 	go func() {
+		defer envEvents.Off(c)
 		for {
 			select {
-			case v := <-c:
+			case v, ok := <-c:
+				if !ok {
+					return
+				}
 				go func(v []byte, limit *diskSpaceLimiter) {
 					var e events.Event
 					if err := events.DecodeTo(v, &e); err != nil {
@@ -154,6 +168,9 @@ func (s *Server) onConsoleOutput(data []byte) {
 	}
 
 	processConfiguration := s.ProcessConfiguration()
+	if processConfiguration == nil {
+		return
+	}
 
 	// Make a copy of the data provided since it is by reference, otherwise you'll
 	// potentially introduce a race condition by modifying the value.
@@ -169,7 +186,7 @@ func (s *Server) onConsoleOutput(data []byte) {
 
 		// Iterate over all the done lines.
 		for _, l := range processConfiguration.Startup.Done {
-			if !l.Matches(v) {
+			if l == nil || !l.Matches(v) {
 				continue
 			}
 

@@ -119,19 +119,20 @@ func New(client remote.Client) (*Server, error) {
 // GetEnvironmentVariables Returns all the environment variables that should be assigned to a running
 // server instance.
 func (s *Server) GetEnvironmentVariables() []string {
+	cfg := s.cfg.snapshot()
 	out := []string{
 		fmt.Sprintf("TZ=%s", config.Get().System.Timezone),
-		fmt.Sprintf("STARTUP=%s", s.Config().Invocation),
+		fmt.Sprintf("STARTUP=%s", cfg.Invocation),
 		fmt.Sprintf("SERVER_MEMORY=%d", s.MemoryLimit()),
-		fmt.Sprintf("SERVER_IP=%s", s.Config().Allocations.DefaultMapping.Ip),
-		fmt.Sprintf("SERVER_PORT=%d", s.Config().Allocations.DefaultMapping.Port),
+		fmt.Sprintf("SERVER_IP=%s", cfg.Allocations.DefaultMapping.Ip),
+		fmt.Sprintf("SERVER_PORT=%d", cfg.Allocations.DefaultMapping.Port),
 	}
-	if v := s.Config().SoftwareVersion; v != "" {
+	if v := cfg.SoftwareVersion; v != "" {
 		out = append(out, fmt.Sprintf("VERSION=%s", v))
 	}
 
 eloop:
-	for k := range s.Config().EnvVars {
+	for k := range cfg.EnvVars {
 		// Don't allow any environment variables that we have already set above.
 		for _, e := range out {
 			if strings.HasPrefix(e, strings.ToUpper(k)+"=") {
@@ -139,7 +140,7 @@ eloop:
 			}
 		}
 
-		out = append(out, fmt.Sprintf("%s=%s", strings.ToUpper(k), s.Config().EnvVars.Get(k)))
+		out = append(out, fmt.Sprintf("%s=%s", strings.ToUpper(k), cfg.EnvVars.Get(k)))
 	}
 
 	return out
@@ -399,7 +400,7 @@ func (s *Server) ToAPIResponse() APIResponse {
 		State:         s.Environment.State(),
 		IsSuspended:   s.IsSuspended(),
 		Utilization:   s.Proc(),
-		Configuration: *s.Config(),
+		Configuration: s.cfg.snapshot(),
 	}
 }
 
@@ -426,6 +427,8 @@ func (s *Server) Sync() error {
 	// it changes.
 	s.fs.SetDiskLimit(s.DiskSpace())
 
+	s.SyncWithEnvironment()
+
 	return nil
 }
 
@@ -444,13 +447,65 @@ func (s *Server) SyncWithConfiguration(cfg models.ServerConfiguration) error {
 	if sid := s.ID(); sid != "" && sid != cfg.Id {
 		return errors.New("server: configuration is for a different server")
 	}
+	if cfg.ProcessConfiguration == nil {
+		return errors.New("server: configuration returned by Controller is missing process configuration")
+	}
+
+	// Filter out any nil startup matchers so console matching never dereferences nil.
+	if len(cfg.ProcessConfiguration.Startup.Done) > 0 {
+		done := make([]*process.OutputLineMatcher, 0, len(cfg.ProcessConfiguration.Startup.Done))
+		for _, m := range cfg.ProcessConfiguration.Startup.Done {
+			if m != nil {
+				done = append(done, m)
+			}
+		}
+		cfg.ProcessConfiguration.Startup.Done = done
+	}
+
+	invocation := cfg.Invocation
+	invocation = strings.ReplaceAll(invocation, "{{server.build.default.port}}", fmt.Sprintf("%d", cfg.Allocations.DefaultMapping.Port))
+
+	mounts := make([]Mount, 0, len(cfg.State.Mounts))
+	for _, m := range cfg.State.Mounts {
+		mounts = append(mounts, Mount(environment.Mount{
+			Target:   m.Target,
+			Source:   m.Source,
+			ReadOnly: m.ReadOnly,
+		}))
+	}
+
+	envVars := make(environment.Variables, len(cfg.State.Env))
+	for k, v := range cfg.State.Env {
+		envVars[k] = v
+	}
 
 	s.Lock()
+	s.persists = cfg.Persists
 	s.procConfig = cfg.ProcessConfiguration
-	s.cfg.mu.Lock()
-	s.cfg.SoftwareVersion = cfg.SoftwareVersion
-	s.cfg.mu.Unlock()
+	s.volumes = append([]models.Volume(nil), cfg.State.Volumes...)
+	s.snapshots = append([]api.SnapshotMount(nil), cfg.Snapshots...)
+	s.softwareID = cfg.SoftwareId
+	s.serverFolder = cfg.ServerFolder
 	s.Unlock()
+
+	s.cfg.mu.Lock()
+	s.cfg.SkipInstallScripts = cfg.SkipInstallScript
+	s.cfg.Build = environment.Limits(cfg.Limits)
+	s.cfg.Allocations = environment.Allocations(cfg.Allocations)
+	s.cfg.Invocation = invocation
+	s.cfg.Container.Image = cfg.Image
+	s.cfg.SoftwareVersion = cfg.SoftwareVersion
+	s.cfg.Mounts = mounts
+	s.cfg.EnvVars = envVars
+	s.cfg.Copy = cfg.State.Copy
+	s.cfg.mu.Unlock()
+
+	if s.volumesConfigured {
+		if err := s.configureMounts(); err != nil {
+			return err
+		}
+		s.applyVolumeMounts()
+	}
 	return nil
 }
 
