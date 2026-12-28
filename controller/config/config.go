@@ -14,8 +14,8 @@ import (
 	"github.com/creasty/defaults"
 	"github.com/google/uuid"
 	"github.com/mitchellh/colorstring"
-	"gopkg.in/yaml.v3"
 	"github.com/protoxon/sls/internal/configenv"
+	"go.yaml.in/yaml/v3"
 )
 
 var Path = "/etc/sls/controller/config.yml"

@@ -395,7 +395,7 @@ func (m *Manager) ReadStates() (map[string]string, error) {
 	}
 	defer f.Close()
 	var states map[string]string
-	if err := json.NewDecoder(f).Decode(&states); err != nil && err != io.EOF {
+	if err := json.NewDecoder(f).Decode(&states); err != nil && !errors.Is(err, io.EOF) {
 		return nil, errors.WithStack(err)
 	}
 	out := make(map[string]string, 0)

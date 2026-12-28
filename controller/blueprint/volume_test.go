@@ -3,8 +3,8 @@ package blueprint
 import (
 	"testing"
 
-	"gopkg.in/yaml.v3"
 	"github.com/protoxon/sls/controller/config"
+	"go.yaml.in/yaml/v3"
 )
 
 func TestArtifactName(t *testing.T) {

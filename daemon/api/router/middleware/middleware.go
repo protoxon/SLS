@@ -55,7 +55,7 @@ func CaptureErrors() gin.HandlerFunc {
 		if c.Writer.Status() != 200 {
 			status = c.Writer.Status()
 		}
-		if err.Error() == io.EOF.Error() {
+		if errors.Is(err.Err, io.EOF) {
 			httperror.AbortWithJSON(c, http.StatusBadRequest, "empty or unreadable request body", "The data passed in the request was not in a parsable format. Please try again.")
 			return
 		}

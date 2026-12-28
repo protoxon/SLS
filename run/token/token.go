@@ -8,9 +8,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/grokify/coreforge/identity/apikey"
-	"gopkg.in/yaml.v3"
 	"github.com/protoxon/sls/controller/auth/scope"
 	"github.com/protoxon/sls/internal/configenv"
+	"go.yaml.in/yaml/v3"
 )
 
 // PlaceholderToken is the daemon config default before an operator sets a real key.

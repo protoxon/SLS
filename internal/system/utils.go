@@ -60,10 +60,10 @@ func ScanReader(r io.Reader, callback func(line []byte)) error {
 			} else {
 				buf.Write(line)
 			}
-			if err != nil && err != io.EOF {
+			if err != nil && !errors.Is(err, io.EOF) {
 				return err
 			}
-			if !isPrefix || err == io.EOF {
+			if !isPrefix || errors.Is(err, io.EOF) {
 				break
 			}
 		}
@@ -74,7 +74,7 @@ func ScanReader(r io.Reader, callback func(line []byte)) error {
 			callback(c)
 		}
 
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 	}

@@ -7,9 +7,9 @@ import (
 
 	"emperror.dev/errors"
 	"github.com/apex/log"
-	"gopkg.in/yaml.v3"
 	"github.com/protoxon/sls/controller/environment"
 	"github.com/protoxon/sls/internal/api"
+	"go.yaml.in/yaml/v3"
 )
 
 // LoadError is one software file the loader skipped. ID is empty when the

@@ -5,9 +5,9 @@ import (
 	"sync"
 	"time"
 
+	"emperror.dev/errors"
 	"github.com/google/uuid"
 	"github.com/grokify/coreforge/identity/apikey"
-	"github.com/pkg/errors"
 )
 
 // MemoryStore is an in-memory apikey.Store used by tests.

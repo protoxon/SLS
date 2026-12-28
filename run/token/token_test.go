@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/grokify/coreforge/identity/apikey"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 type fakeKeys struct {

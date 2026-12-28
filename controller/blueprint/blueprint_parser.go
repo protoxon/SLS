@@ -6,10 +6,10 @@ import (
 	"strings"
 
 	"emperror.dev/errors"
-	"gopkg.in/yaml.v3"
 	"github.com/protoxon/sls/controller/config"
 	"github.com/protoxon/sls/controller/environment"
 	"github.com/protoxon/sls/controller/software"
+	"go.yaml.in/yaml/v3"
 )
 
 var softwareRegistry *software.Registry

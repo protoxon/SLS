@@ -5,9 +5,9 @@ import (
 	"sync"
 	"time"
 
+	"emperror.dev/errors"
 	"github.com/google/uuid"
 	"github.com/grokify/coreforge/identity/apikey"
-	"github.com/pkg/errors"
 )
 
 // How long the key can be cached before checking the database again
