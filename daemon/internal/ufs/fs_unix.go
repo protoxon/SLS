@@ -90,7 +90,36 @@ func (fs *UnixFS) Chmodat(dirfd int, name string, mode FileMode) error {
 }
 
 func (fs *UnixFS) fchmodat(op string, dirfd int, name string, mode FileMode) error {
-	return ensurePathError(unix.Fchmodat(dirfd, name, uint32(mode), 0), op, name)
+	err := unix.Fchmodat(dirfd, name, uint32(mode), AT_SYMLINK_NOFOLLOW)
+	if err == unix.EOPNOTSUPP {
+		// Kernels before 6.6 do not support fchmodat2, which is needed to pass
+		// AT_SYMLINK_NOFOLLOW.
+		err = fchmodNoFollow(dirfd, name, uint32(mode))
+	}
+	return ensurePathError(err, op, name)
+}
+
+// fchmodNoFollow changes the mode of name without following it if it is a
+// symbolic link, without needing fchmodat2.
+func fchmodNoFollow(dirfd int, name string, mode uint32) error {
+	fd, err := unix.Openat(dirfd, name, unix.O_PATH|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
+	if err != nil {
+		return err
+	}
+	defer unix.Close(fd)
+
+	var st unix.Stat_t
+	if err := unix.Fstat(fd, &st); err != nil {
+		return err
+	}
+	// Linux does not support changing the mode of a symbolic link.
+	if st.Mode&unix.S_IFMT == unix.S_IFLNK {
+		return unix.EOPNOTSUPP
+	}
+	// The descriptor was opened with O_PATH, which fchmod does not accept, so
+	// change the mode through its entry in /proc, which refers to the file that
+	// was opened.
+	return unix.Chmod("/proc/self/fd/"+strconv.Itoa(fd), mode)
 }
 
 // Chown changes the numeric uid and gid of the named file.
