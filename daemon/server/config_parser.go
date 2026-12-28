@@ -62,7 +62,16 @@ func (s *Server) UpdateConfigurationFiles() {
 	}
 
 	for _, cf := range files {
-		f := parser.ConfigurationFile{ConfigurationFile: cf}
+		raw, err := json.Marshal(cf)
+		if err != nil {
+			s.Log().WithField("file_name", cf.FileName).WithField("error", err).Error("failed to encode configuration file")
+			continue
+		}
+		var f parser.ConfigurationFile
+		if err := json.Unmarshal(raw, &f); err != nil {
+			s.Log().WithField("file_name", cf.FileName).WithField("error", err).Error("failed to decode configuration file")
+			continue
+		}
 
 		pool.Submit(func() {
 			// Carry on with the other files if updating this one panics.

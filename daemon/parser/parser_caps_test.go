@@ -26,7 +26,7 @@ func TestParseRejectsOversizedFileAndLimitedBufferCapsWrites(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	cf := ConfigurationFile{FileName: "huge.json", Parser: Json}
+	cf := ConfigurationFile{FileName: "huge.json", Parser: Json, Replace: []ConfigurationFileReplacement{}}
 	err = cf.Parse(f, nil)
 	if err == nil {
 		t.Fatal("expected oversized configuration file to be refused")

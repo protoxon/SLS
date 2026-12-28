@@ -152,6 +152,11 @@ func (f *ConfigurationFile) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &m); err != nil {
 		return err
 	}
+	for _, key := range []string{"file", "parser", "replace"} {
+		if m[key] == nil {
+			return errors.Errorf("parser: configuration file is missing the %q field", key)
+		}
+	}
 
 	if err := json.Unmarshal(*m["file"], &f.FileName); err != nil {
 		return err
@@ -181,39 +186,94 @@ type ConfigurationFileReplacement struct {
 // UnmarshalJSON handles unmarshaling the JSON representation into a struct that
 // provides more useful data to this functionality.
 func (cfr *ConfigurationFileReplacement) UnmarshalJSON(data []byte) error {
-	m, err := jsonparser.GetString(data, "match")
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return err
+	}
+
+	matchRaw, ok := fields["match"]
+	if !ok {
+		return errors.New("parser: replacement is missing the \"match\" field")
+	}
+	m, err := scalarString(matchRaw, "match")
 	if err != nil {
 		return err
 	}
-
 	cfr.Match = m
 
-	iv, err := jsonparser.GetString(data, "if_value")
-	// We only check keypath here since match & replace_with should be present on all of
-	// them, however if_value is optional.
-	if err != nil && err != jsonparser.KeyPathNotFoundError {
-		return err
+	if ifRaw, ok := fields["if_value"]; ok {
+		iv, err := scalarString(ifRaw, "if_value")
+		if err != nil {
+			return err
+		}
+		cfr.IfValue = iv
 	}
-	cfr.IfValue = iv
+
+	_, ok = fields["replace_with"]
+	if !ok {
+		// Fallback to the legacy "value" key for older eggs.
+		_, ok = fields["value"]
+		if !ok {
+			return errors.New("parser: replacement is missing the \"replace_with\" field")
+		}
+	}
 
 	rw, dt, _, err := jsonparser.Get(data, "replace_with")
 	if err != nil {
 		if err != jsonparser.KeyPathNotFoundError {
 			return err
 		}
-
-		// Okay, likely dealing with someone who forgot to upgrade their eggs, so in
-		// that case, fallback to using the old key which was "value".
 		rw, dt, _, err = jsonparser.Get(data, "value")
 		if err != nil {
 			return err
 		}
 	}
-
 	cfr.ReplaceWith = ReplaceValue{
 		value:     rw,
 		valueType: dt,
 	}
 
 	return nil
+}
+
+// scalarString decodes a JSON scalar (string, number, boolean, or null) as text.
+func scalarString(raw json.RawMessage, key string) (string, error) {
+	trimmed := bytesTrimSpace(raw)
+	if len(trimmed) == 0 || string(trimmed) == "null" {
+		return "", nil
+	}
+	switch trimmed[0] {
+	case '"':
+		var s string
+		if err := json.Unmarshal(trimmed, &s); err != nil {
+			return "", err
+		}
+		return s, nil
+	case 't', 'f':
+		var b bool
+		if err := json.Unmarshal(trimmed, &b); err != nil {
+			return "", err
+		}
+		return string(trimmed), nil
+	default:
+		if trimmed[0] == '-' || (trimmed[0] >= '0' && trimmed[0] <= '9') {
+			var n json.Number
+			if err := json.Unmarshal(trimmed, &n); err != nil {
+				return "", err
+			}
+			return string(trimmed), nil
+		}
+		return "", errors.New("parser: " + key + " must be a string, number, or boolean")
+	}
+}
+
+func bytesTrimSpace(b []byte) []byte {
+	i, j := 0, len(b)
+	for i < j && (b[i] == ' ' || b[i] == '\t' || b[i] == '\n' || b[i] == '\r') {
+		i++
+	}
+	for j > i && (b[j-1] == ' ' || b[j-1] == '\t' || b[j-1] == '\n' || b[j-1] == '\r') {
+		j--
+	}
+	return b[i:j]
 }
