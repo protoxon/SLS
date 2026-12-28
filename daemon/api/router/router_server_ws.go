@@ -3,6 +3,7 @@ package router
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"sync"
 	"sync/atomic"
@@ -11,10 +12,10 @@ import (
 	"emperror.dev/errors"
 	"github.com/gin-gonic/gin"
 	ws "github.com/gorilla/websocket"
-	"golang.org/x/time/rate"
 	"github.com/protoxon/sls/daemon/api/router/middleware"
 	"github.com/protoxon/sls/daemon/api/router/websocket"
 	"github.com/protoxon/sls/daemon/server"
+	"golang.org/x/time/rate"
 )
 
 const websocketSlotLimit = 30
@@ -23,12 +24,36 @@ const websocketSlotLimit = 30
 // The session slot is taken only after that token is accepted.
 var websocketAuthTimeout = 10 * time.Second
 
+// maxWebsocketMessageSize is the maximum decompressed size of an inbound
+// websocket message.
+const maxWebsocketMessageSize int64 = 32_768
+
+var (
+	errTooManyWebsockets        = errors.New("too many open websocket connections")
+	errWebsocketMessageTooLarge = errors.New("websocket message exceeds size limit")
+)
+
 var expectedCloseCodes = []int{
 	ws.CloseGoingAway,
 	ws.CloseAbnormalClosure,
 	ws.CloseNormalClosure,
 	ws.CloseNoStatusReceived,
 	ws.CloseServiceRestart,
+}
+
+func readWebsocketMessage(conn *ws.Conn, limit int64) (int, []byte, error) {
+	t, r, err := conn.NextReader()
+	if err != nil {
+		return 0, nil, err
+	}
+	p, err := io.ReadAll(io.LimitReader(r, limit+1))
+	if err != nil {
+		return 0, nil, err
+	}
+	if int64(len(p)) > limit {
+		return 0, nil, errWebsocketMessageTooLarge
+	}
+	return t, p, nil
 }
 
 // getServerWebsocket upgrades a connection. Listeners start after the client
@@ -64,13 +89,27 @@ func getServerWebsocket(c *gin.Context) {
 
 	// Reserve a session slot only after the console token is accepted, so an
 	// unauthenticated connection cannot fill the per-server limit.
-	var reserved atomic.Bool
-	var reserveOnce sync.Once
-	var reserveErr error
+	//
+	// Messages are handled in their own goroutines which can outlive this function, so
+	// a connection that authenticates after it has closed is not tracked.
+	var (
+		trackMu     sync.Mutex
+		closed      bool
+		reserved    atomic.Bool
+		reserveOnce sync.Once
+		reserveErr  error
+	)
+	authTimer := time.AfterFunc(websocketAuthTimeout, cancel)
+	defer authTimer.Stop()
 	handler.SetReserve(func() error {
+		trackMu.Lock()
+		defer trackMu.Unlock()
+		if closed || !authTimer.Stop() {
+			return context.Canceled
+		}
 		reserveOnce.Do(func() {
 			if !s.Websockets().TryPush(handler.Uuid(), &cancel, websocketSlotLimit) {
-				reserveErr = errors.New("too many open websocket connections")
+				reserveErr = errTooManyWebsockets
 				return
 			}
 			reserved.Store(true)
@@ -79,6 +118,9 @@ func getServerWebsocket(c *gin.Context) {
 	})
 	handler.Logger().Debug("opening connection to server websocket")
 	defer func() {
+		trackMu.Lock()
+		closed = true
+		trackMu.Unlock()
 		if reserved.Load() {
 			s.Websockets().Remove(handler.Uuid())
 		}
@@ -114,7 +156,7 @@ func getServerWebsocket(c *gin.Context) {
 	// the HTTP response in the websocket client, thus we connect and then
 	// immediately close with failure.
 	if s.IsSuspended() {
-		_ = handler.Connection.WriteMessage(ws.CloseMessage, ws.FormatCloseMessage(4409, "server is suspended"))
+		_ = handler.SendClose(4409, "server is suspended")
 
 		return
 	}
@@ -127,11 +169,14 @@ func getServerWebsocket(c *gin.Context) {
 	// 10 per 200ms).
 	var throttled bool
 	rl := rate.NewLimiter(rate.Every(time.Millisecond*200), 10)
-	_ = handler.Connection.SetReadDeadline(time.Now().Add(websocketAuthTimeout))
 
 	for {
-		t, p, err := handler.Connection.ReadMessage()
+		t, p, err := readWebsocketMessage(handler.Connection, maxWebsocketMessageSize)
 		if err != nil {
+			if errors.Is(err, errWebsocketMessageTooLarge) {
+				_ = handler.SendClose(ws.CloseMessageTooBig, "message too large")
+				break
+			}
 			if ws.IsUnexpectedCloseError(err, expectedCloseCodes...) {
 				handler.Logger().WithField("error", err).Warn("error handling websocket message for server")
 			}
@@ -141,18 +186,15 @@ func getServerWebsocket(c *gin.Context) {
 		if !rl.Allow() {
 			if !throttled {
 				throttled = true
-				_ = handler.SendJson(websocket.Message{Event: websocket.ThrottledEvent, Args: []string{"global"}})
+				_ = handler.SendThrottled("global")
 			}
 			continue
 		}
 
 		throttled = false
 
-		// If the message isn't a format we expect, or the length of the message is far larger
-		// than we'd ever expect, drop it. The websocket upgrader logic does enforce a maximum
-		// _compressed_ message size of 4Kb but that could decompress to a much larger amount
-		// of data.
-		if t != ws.TextMessage || len(p) > 32_768 {
+		// Drop non-text frames.
+		if t != ws.TextMessage {
 			continue
 		}
 
@@ -165,6 +207,13 @@ func getServerWebsocket(c *gin.Context) {
 		}
 
 		go func(msg websocket.Message) {
+			// Close this connection if handling the message panics.
+			defer func() {
+				if r := recover(); r != nil {
+					handler.Logger().WithField("panic", r).Error("recovered from panic while handling websocket message")
+					cancel()
+				}
+			}()
 			if err := handler.HandleInbound(ctx, msg); err != nil {
 				if errors.Is(err, server.ErrSuspended) {
 					cancel()

@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
 	"github.com/protoxon/sls/daemon/api/auth"
+	"github.com/protoxon/sls/daemon/config"
 	"github.com/protoxon/sls/daemon/environment"
 	"github.com/protoxon/sls/daemon/environment/docker"
 	"github.com/protoxon/sls/daemon/server"
@@ -55,10 +56,24 @@ func (h *Handler) SetReserve(fn func() error) {
 func GetHandler(s *server.Server, w http.ResponseWriter, r *http.Request, _ *gin.Context) (*Handler, error) {
 	upgrader := websocket.Upgrader{
 		EnableCompression: true,
-		// Console clients are not browsers. Authorization is the JWT on the
-		// first auth frame, signed with the node token.
+		// Ensure that the websocket request is originating from the Controller
+		// itself, or from an explicitly allowed origin.
 		CheckOrigin: func(r *http.Request) bool {
-			return true
+			cfg := config.Get()
+			if cfg == nil {
+				return false
+			}
+			o := r.Header.Get("Origin")
+			// Non-browser clients, including the Controller console proxy, omit Origin.
+			if o == "" || o == cfg.RemoteApi.Url {
+				return true
+			}
+			for _, origin := range cfg.AllowedOrigins {
+				if origin == "*" || origin == o {
+					return true
+				}
+			}
+			return false
 		},
 	}
 
@@ -109,6 +124,15 @@ func (h *Handler) Logger() *log.Entry {
 }
 
 func (h *Handler) SendJson(v Message) error {
+	// Do not send JSON down the line if the JWT on the connection is not valid!
+	if _, err := h.validJwt(); err != nil {
+		_ = h.unsafeSendJson(Message{
+			Event: JwtErrorEvent,
+			Args:  []string{err.Error()},
+		})
+		return nil
+	}
+
 	if err := h.unsafeSendJson(v); err != nil {
 		// Not entirely sure how this happens (likely just when there is a ton of console spam)
 		// but I don't care to fix it right now, so just mask the error and throw a warning into
@@ -136,6 +160,21 @@ func (h *Handler) unsafeSendJson(v interface{}) error {
 
 	_ = h.Connection.SetWriteDeadline(time.Now().Add(writeTimeout))
 	return h.Connection.WriteJSON(v)
+}
+
+// SendThrottled tells the client that messages are being dropped because too
+// many were sent.
+func (h *Handler) SendThrottled(scope string) error {
+	return h.unsafeSendJson(Message{Event: ThrottledEvent, Args: []string{scope}})
+}
+
+// SendClose sends a close message with the given code and reason.
+func (h *Handler) SendClose(code int, reason string) error {
+	h.writeMu.Lock()
+	defer h.writeMu.Unlock()
+
+	_ = h.Connection.SetWriteDeadline(time.Now().Add(writeTimeout))
+	return h.Connection.WriteMessage(websocket.CloseMessage, websocket.FormatCloseMessage(code, reason))
 }
 
 // SendErrorJson sends an error back to the connected websocket. The caller is
@@ -199,6 +238,10 @@ func (h *Handler) publishInitialState() {
 func (h *Handler) HandleInbound(ctx context.Context, m Message) error {
 	if h.server.IsSuspended() {
 		return server.ErrSuspended
+	}
+
+	if !isKnownInboundEvent(m.Event) {
+		return nil
 	}
 
 	if h.IsThrottled(m.Event) {
@@ -300,4 +343,13 @@ func (h *Handler) HandleInbound(ctx context.Context, m Message) error {
 	}
 
 	return nil
+}
+
+func isKnownInboundEvent(e Event) bool {
+	switch e {
+	case AuthenticationEvent, SetStateEvent, SendServerLogsEvent, SendStatsEvent, SendCommandEvent:
+		return true
+	default:
+		return false
+	}
 }

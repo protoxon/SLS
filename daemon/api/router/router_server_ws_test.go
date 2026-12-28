@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -101,6 +102,48 @@ func TestServerWebsocketReadOnlyTokenIgnoresCommands(t *testing.T) {
 	}
 }
 
+func TestServerWebsocketRejectsUnknownOrigin(t *testing.T) {
+	instance := newWebsocketTestServer(t)
+	srv, base := startWebsocketTestServer(t, instance)
+	defer srv.Close()
+
+	_, resp, err := websocket.DefaultDialer.Dial(base+"/api/servers/abc/ws", http.Header{"Origin": []string{"http://evil.example"}})
+	if err == nil {
+		t.Fatal("expected unknown origin to be rejected")
+	}
+	if resp != nil && resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusForbidden)
+	}
+}
+
+func TestOversizedCompressedMessageClosesConnection(t *testing.T) {
+	instance := newWebsocketTestServer(t)
+	srv, base := startWebsocketTestServer(t, instance)
+	defer srv.Close()
+
+	dialer := websocket.Dialer{EnableCompression: true}
+	conn, _, err := dialer.Dial(base+"/api/servers/abc/ws", http.Header{"Origin": []string{"http://controller"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	conn.EnableWriteCompression(true)
+
+	payload := strings.Repeat("a", int(maxWebsocketMessageSize)+1024)
+	if err := conn.WriteMessage(websocket.TextMessage, []byte(payload)); err != nil {
+		t.Fatal(err)
+	}
+
+	_ = conn.SetReadDeadline(time.Now().Add(time.Second * 3))
+	_, _, err = conn.ReadMessage()
+	if err == nil {
+		t.Fatal("expected server to close connection on oversized message")
+	}
+	if !websocket.IsCloseError(err, websocket.CloseMessageTooBig) {
+		t.Fatalf("expected CloseMessageTooBig, got %v", err)
+	}
+}
+
 func TestServerWebsocketRejectsMismatchedServer(t *testing.T) {
 	instance := newWebsocketTestServer(t)
 	srv, base := startWebsocketTestServer(t, instance)
@@ -117,7 +160,7 @@ func TestServerWebsocketRejectsMismatchedServer(t *testing.T) {
 
 func dialServerSocket(t *testing.T, base string) *websocket.Conn {
 	t.Helper()
-	conn, _, err := websocket.DefaultDialer.Dial(base+"/api/servers/abc/ws", nil)
+	conn, _, err := websocket.DefaultDialer.Dial(base+"/api/servers/abc/ws", http.Header{"Origin": []string{"http://controller"}})
 	if err != nil {
 		t.Fatalf("dial: %v", err)
 	}
