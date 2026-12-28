@@ -2,7 +2,6 @@ package filesystem
 
 import (
 	"bytes"
-	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -21,13 +20,6 @@ func TestNamedPipesAreNeverOpened(t *testing.T) {
 		name string
 		op   func(p string) error
 	}{
-		{"File", func(p string) error {
-			f, _, err := fs.File(p)
-			if err == nil {
-				_ = f.Close()
-			}
-			return err
-		}},
 		{"Touch", func(p string) error {
 			f, err := fs.Touch(p, os.O_RDWR)
 			if err == nil {
@@ -38,11 +30,6 @@ func TestNamedPipesAreNeverOpened(t *testing.T) {
 		{"Write", func(p string) error {
 			b := make([]byte, 1<<20)
 			return fs.Write(p, bytes.NewReader(b), int64(len(b)), 0o644)
-		}},
-		{"Copy", func(p string) error { return fs.Copy(p) }},
-		{"DecompressFile", func(p string) error { return fs.DecompressFile(context.Background(), "/", p) }},
-		{"SpaceAvailableForDecompression", func(p string) error {
-			return fs.SpaceAvailableForDecompression(context.Background(), "/", p)
 		}},
 	}
 

@@ -326,9 +326,7 @@ func (m *Manager) initServer(ctx context.Context, req models.ServerConfiguration
 	// These will be copied when the server starts
 	s.cfg.Copy = req.State.Copy
 
-	// create the filesystem
-	// denylist is not used for now so it is set to nil
-	s.fs, err = filesystem.New(volume, ov, s.DiskSpace(), nil)
+	s.fs, err = filesystem.New(volume, ov, s.DiskSpace())
 	if err != nil {
 		return nil, errors.WithStackIf(err)
 	}

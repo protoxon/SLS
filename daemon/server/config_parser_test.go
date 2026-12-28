@@ -25,7 +25,7 @@ func TestFileParserDoesNotCreateMissingFiles(t *testing.T) {
 	if err := os.Mkdir(root, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	fs, err := filesystem.New(root, nil, 0, nil)
+	fs, err := filesystem.New(root, nil, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

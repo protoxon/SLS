@@ -30,12 +30,10 @@ func TestReopenRootAfterDirectoryReplace(t *testing.T) {
 	if err := fs.ReopenRoot(); err != nil {
 		t.Fatal(err)
 	}
-	f, _, err := fs.File("after.txt")
-	if err != nil {
+	if _, err := fs.StatInfo("after.txt"); err != nil {
 		t.Fatalf("expected reopened root to see replacement directory: %v", err)
 	}
-	_ = f.Close()
-	if _, _, err := fs.File("before.txt"); err == nil {
+	if _, err := fs.StatInfo("before.txt"); err == nil {
 		t.Fatal("expected old file to be gone after directory replacement")
 	}
 }

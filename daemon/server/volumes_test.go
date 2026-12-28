@@ -9,13 +9,13 @@ import (
 
 	"emperror.dev/errors"
 	"github.com/opencontainers/go-digest"
-	"oras.land/oras-go/v2/content/memory"
 	"github.com/protoxon/sls/daemon/config"
 	"github.com/protoxon/sls/daemon/models"
 	"github.com/protoxon/sls/daemon/oras/store"
 	"github.com/protoxon/sls/daemon/server/filesystem"
 	"github.com/protoxon/sls/daemon/system"
 	"github.com/protoxon/sls/internal/volume"
+	"oras.land/oras-go/v2/content/memory"
 )
 
 func TestResolveVolumeDirSubpath(t *testing.T) {
@@ -238,7 +238,7 @@ func TestInitVolumesWiresOnce(t *testing.T) {
 	}
 	serverFolder := ov.ServerPath
 	ov.NewOverlay(system.PathId("/"), []string{serverFolder}, data)
-	fs, err := filesystem.New(data, ov, 0, nil)
+	fs, err := filesystem.New(data, ov, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -315,7 +315,7 @@ func TestConfigureMountsReplaceAndSort(t *testing.T) {
 		t.Fatal(err)
 	}
 	ov.NewOverlay(system.PathId("/"), []string{serverFolder}, data)
-	fs, err := filesystem.New(data, ov, 0, nil)
+	fs, err := filesystem.New(data, ov, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

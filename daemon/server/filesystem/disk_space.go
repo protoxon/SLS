@@ -19,10 +19,6 @@ import (
 	"github.com/apex/log"
 )
 
-type SpaceCheckingOpts struct {
-	AllowStaleResponse bool
-}
-
 type usageLookupTime struct {
 	sync.RWMutex
 	value time.Time
@@ -127,13 +123,6 @@ func (fs *Filesystem) refreshDiskUsage() (int64, error) {
 	return fs.walkDiskUsage()
 }
 
-func (fs *Filesystem) updateCachedDiskUsage() (int64, error) {
-	fs.lookupMu.Lock()
-	defer fs.lookupMu.Unlock()
-
-	return fs.walkDiskUsage()
-}
-
 func (fs *Filesystem) walkDiskUsage() (int64, error) {
 	fs.lookupInProgress.Store(true)
 	defer fs.lookupInProgress.Store(false)
@@ -197,66 +186,6 @@ func fileDiskSize(info os.FileInfo) int64 {
 		}
 	}
 	return size
-}
-
-func freedBy(info os.FileInfo) int64 {
-	if !info.Mode().IsRegular() {
-		return 0
-	}
-	if st, ok := info.Sys().(*syscall.Stat_t); ok && st.Nlink > 1 {
-		return 0
-	}
-	return info.Size()
-}
-
-func (fs *Filesystem) freedByDirectory(root *os.Root, dir string) (int64, error) {
-	type inode struct {
-		size  int64
-		links uint64
-		seen  uint64
-	}
-	var size int64
-	linked := make(map[uint64]*inode)
-
-	err := iofs.WalkDir(rootDirFS{root}, dir, func(_ string, d iofs.DirEntry, err error) error {
-		if err != nil {
-			if stderrors.Is(err, iofs.ErrNotExist) {
-				return nil
-			}
-			return err
-		}
-		if !d.Type().IsRegular() {
-			return nil
-		}
-		info, err := d.Info()
-		if err != nil {
-			if stderrors.Is(err, iofs.ErrNotExist) {
-				return nil
-			}
-			return err
-		}
-		st, ok := info.Sys().(*syscall.Stat_t)
-		if !ok || st.Nlink <= 1 {
-			size += info.Size()
-			return nil
-		}
-		in, ok := linked[st.Ino]
-		if !ok {
-			in = &inode{size: info.Size(), links: uint64(st.Nlink)}
-			linked[st.Ino] = in
-		}
-		in.seen++
-		return nil
-	})
-	for _, in := range linked {
-		if in.seen >= in.links {
-			size += in.size
-		}
-	}
-	if err != nil {
-		return size, errors.Wrap(err, "server/filesystem: failed to walk directory")
-	}
-	return size, nil
 }
 
 // DirectorySize calculates the size of a directory and its descendants.
@@ -429,8 +358,4 @@ func (fs *Filesystem) adjustDisk(size int64) int64 {
 		fs.walkDirty = true
 	}
 	return fs.quota.Add(size)
-}
-
-func (fs *Filesystem) addDisk(i int64) int64 {
-	return fs.adjustDisk(i)
 }

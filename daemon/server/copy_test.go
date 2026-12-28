@@ -25,7 +25,7 @@ func TestCopyPathRejectsEscapingDestination(t *testing.T) {
 	if err := os.Mkdir(serverRoot, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	fs, err := filesystem.New(serverRoot, nil, 0, nil)
+	fs, err := filesystem.New(serverRoot, nil, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

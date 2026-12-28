@@ -8,7 +8,6 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -17,10 +16,8 @@ import (
 
 	"emperror.dev/errors"
 	"github.com/apex/log"
-	"github.com/gabriel-vasile/mimetype"
 	"github.com/protoxon/sls/daemon/config"
 	"github.com/protoxon/sls/daemon/environment"
-	ignore "github.com/sabhiram/go-gitignore"
 )
 
 // rootCheckInterval is how often openRoot verifies that the open root directory
@@ -56,14 +53,12 @@ type Filesystem struct {
 	lookupInProgress  atomic.Bool
 	walkFailed        atomic.Bool
 	diskCheckInterval time.Duration
-	denylist          *ignore.GitIgnore
-	hasDenylist       bool
 
 	isTest bool
 }
 
 // New creates a new Filesystem instance for a given server.
-func New(root string, overlay *OverlayVolume, size int64, denylist []string) (*Filesystem, error) {
+func New(root string, overlay *OverlayVolume, size int64) (*Filesystem, error) {
 	if err := os.MkdirAll(root, 0o755); err != nil {
 		return nil, err
 	}
@@ -77,8 +72,6 @@ func New(root string, overlay *OverlayVolume, size int64, denylist []string) (*F
 		rootPath:          root,
 		diskCheckInterval: time.Duration(config.Get().System.DiskCheckInterval),
 		lastLookupTime:    &usageLookupTime{},
-		denylist:          ignore.CompileIgnoreLines(denylist...),
-		hasDenylist:       slices.ContainsFunc(denylist, func(l string) bool { return strings.TrimSpace(l) != "" }),
 	}
 	fs.root.Store(r)
 	fs.quota.SetLimit(size)
@@ -209,99 +202,6 @@ func (r rootDirFS) ReadDir(name string) ([]iofs.DirEntry, error) {
 	entries, err := f.ReadDir(-1)
 	slices.SortFunc(entries, func(a, b iofs.DirEntry) int { return strings.Compare(a.Name(), b.Name()) })
 	return entries, err
-}
-
-// openRegular opens a regular file inside the server root without blocking on
-// named pipes. Directories return ErrCodeIsDirectory and other non-regular
-// files return ErrCodeNotRegular.
-func (fs *Filesystem) openRegular(clean string) (*os.File, error) {
-	root, err := fs.openRoot()
-	if err != nil {
-		return nil, err
-	}
-	st, err := root.Stat(clean)
-	if err != nil {
-		return nil, mapRootError(clean, err)
-	}
-	if st.IsDir() {
-		return nil, &Error{code: ErrCodeIsDirectory, resolved: clean}
-	}
-	if !st.Mode().IsRegular() {
-		return nil, &Error{code: ErrCodeNotRegular, resolved: clean, err: ErrNotRegular}
-	}
-	f, err := root.OpenFile(clean, os.O_RDONLY|syscall.O_NONBLOCK, 0)
-	if err != nil {
-		return nil, mapRootError(clean, err)
-	}
-	fst, err := f.Stat()
-	if err != nil {
-		_ = f.Close()
-		return nil, err
-	}
-	if fst.IsDir() {
-		_ = f.Close()
-		return nil, &Error{code: ErrCodeIsDirectory, resolved: clean}
-	}
-	if !fst.Mode().IsRegular() {
-		_ = f.Close()
-		return nil, &Error{code: ErrCodeNotRegular, resolved: clean, err: ErrNotRegular}
-	}
-	return f, nil
-}
-
-// ReadDir reads directory entries.
-func (fs *Filesystem) ReadDir(p string) ([]os.DirEntry, error) {
-	clean, err := cleanRelative(p)
-	if err != nil {
-		return nil, err
-	}
-	root, err := fs.openRoot()
-	if err != nil {
-		return nil, err
-	}
-	entries, err := rootDirFS{root}.ReadDir(clean)
-	return entries, mapRootError(p, err)
-}
-
-// ReadDirStat is like ReadDir except that it returns FileInfo for each entry
-// instead of just a DirEntry.
-func (fs *Filesystem) ReadDirStat(p string) ([]os.FileInfo, error) {
-	entries, err := fs.ReadDir(p)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]os.FileInfo, 0, len(entries))
-	for _, e := range entries {
-		info, err := e.Info()
-		if err != nil {
-			if errors.Is(err, os.ErrNotExist) {
-				continue
-			}
-			return nil, err
-		}
-		out = append(out, info)
-	}
-	return out, nil
-}
-
-// File returns a reader for a regular file instance as well as its stat
-// information. Directories return ErrCodeIsDirectory and non-regular files
-// (such as named pipes) return ErrCodeNotRegular without opening them.
-func (fs *Filesystem) File(p string) (*os.File, Stat, error) {
-	clean, err := cleanRelative(p)
-	if err != nil {
-		return nil, Stat{}, err
-	}
-	f, err := fs.openRegular(clean)
-	if err != nil {
-		return nil, Stat{}, err
-	}
-	st, err := statFromFile(f)
-	if err != nil {
-		_ = f.Close()
-		return nil, Stat{}, err
-	}
-	return f, st, nil
 }
 
 // Touch acts by creating the given file and path on the disk if it is not present
@@ -485,60 +385,6 @@ func (fs *Filesystem) CreateDirectory(name string, p string) error {
 	return fs.mkdirAll(joined, 0o755)
 }
 
-func (fs *Filesystem) Rename(oldpath, newpath string) error {
-	from, err := cleanRelative(oldpath)
-	if err != nil {
-		return err
-	}
-	to, err := cleanRelative(newpath)
-	if err != nil {
-		return err
-	}
-	if from == "." {
-		return NewBadPathResolution(oldpath, from)
-	}
-	if to == "." {
-		return NewBadPathResolution(newpath, to)
-	}
-	if from == to {
-		return nil
-	}
-
-	root, err := fs.openRoot()
-	if err != nil {
-		return err
-	}
-
-	if _, err := root.Lstat(to); err == nil {
-		return os.ErrExist
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return mapRootError(newpath, err)
-	}
-
-	if dir := path.Dir(to); dir != "." {
-		if err := fs.mkdirAll(dir, 0o755); err != nil {
-			return err
-		}
-	}
-
-	return mapRootError(newpath, renameNoReplace(root, from, to))
-}
-
-func (fs *Filesystem) Symlink(oldpath, newpath string) error {
-	clean, err := cleanRelative(newpath)
-	if err != nil {
-		return err
-	}
-	if clean == "." {
-		return NewBadPathResolution(newpath, clean)
-	}
-	root, err := fs.openRoot()
-	if err != nil {
-		return err
-	}
-	return mapRootError(newpath, root.Symlink(oldpath, clean))
-}
-
 func (fs *Filesystem) chownFile(name string) error {
 	if fs.isTest {
 		return nil
@@ -643,60 +489,6 @@ func (fs *Filesystem) Chown(p string) error {
 	return nil
 }
 
-// ChownUnsafe sets ownership on the provided directories using the configured user UID/GID
-// This does not verify if the path is within the servers volume
-func ChownUnsafe(dirs ...string) error {
-	cfg := config.Get()
-	if cfg == nil {
-		return nil
-	}
-	uid := cfg.System.User.Uid
-	gid := cfg.System.User.Gid
-
-	for _, dir := range dirs {
-		if dir == "" {
-			continue
-		}
-		if err := os.Chown(dir, uid, gid); err != nil {
-			return errors.Wrapf(err, "failed to chown directory %s", dir)
-		}
-	}
-	return nil
-}
-
-// ChownRecursiveUnsafe recursively sets ownership on the provided paths using the configured user UID/GID.
-// This does not verify if the paths are within the servers volume.
-func ChownRecursiveUnsafe(paths ...string) error {
-	cfg := config.Get()
-	if cfg == nil {
-		return nil
-	}
-	uid := cfg.System.User.Uid
-	gid := cfg.System.User.Gid
-
-	for _, path := range paths {
-		if path == "" {
-			continue
-		}
-
-		err := filepath.WalkDir(path, func(p string, d iofs.DirEntry, err error) error {
-			if err != nil {
-				return err
-			}
-
-			if err := os.Chown(p, uid, gid); err != nil {
-				return errors.Wrapf(err, "failed to chown %s", p)
-			}
-			return nil
-		})
-
-		if err != nil {
-			return errors.Wrapf(err, "failed to recursively chown %s", path)
-		}
-	}
-	return nil
-}
-
 // ChgrpRecursiveUnsafe sets only the group on each path (recursively), leaving
 // owners unchanged. Uses the configured daemon GID.
 func ChgrpRecursiveUnsafe(paths ...string) error {
@@ -760,325 +552,6 @@ func ChmodAddGroupRWXRecursiveUnsafe(paths ...string) error {
 	return nil
 }
 
-// ChmodUnsafe recursively sets permissions on the provided paths.
-// This does not verify if the paths are within the servers volume.
-func ChmodUnsafe(mode iofs.FileMode, paths ...string) error {
-	for _, path := range paths {
-		if path == "" {
-			continue
-		}
-
-		err := filepath.WalkDir(path, func(p string, d iofs.DirEntry, err error) error {
-			if err != nil {
-				return err
-			}
-
-			if err := os.Chmod(p, mode); err != nil {
-				return errors.Wrapf(err, "failed to chmod %s", p)
-			}
-			return nil
-		})
-
-		if err != nil {
-			return errors.Wrapf(err, "failed to recursively chmod %s", path)
-		}
-	}
-	return nil
-}
-
-// Chmod changes the permission bits of a file or directory inside the server
-// root without following symbolic links.
-func (fs *Filesystem) Chmod(p string, mode os.FileMode) error {
-	clean, err := cleanRelative(p)
-	if err != nil {
-		return err
-	}
-	root, err := fs.openRoot()
-	if err != nil {
-		return err
-	}
-	st, err := root.Lstat(clean)
-	if err != nil {
-		return mapRootError(p, err)
-	}
-	if st.Mode()&os.ModeSymlink != 0 {
-		return errors.New("server/filesystem: chmod: cannot change mode of symbolic link")
-	}
-	return mapRootError(p, root.Chmod(clean, mode))
-}
-
-// findCopySuffix generates a unique copy file name in dir (e.g. "file copy.txt",
-// "file copy 1.txt", ... up to 50 before falling back to a timestamp suffix).
-func (fs *Filesystem) findCopySuffix(root *os.Root, dir, name, extension string) (string, error) {
-	suffix := " copy"
-
-	for i := 0; i < 51; i++ {
-		if i > 0 {
-			suffix = " copy " + strconv.Itoa(i)
-		}
-
-		n := name + suffix + extension
-		candidate := n
-		if dir != "." {
-			candidate = path.Join(dir, n)
-		}
-		if _, err := root.Lstat(candidate); err != nil {
-			if !errors.Is(err, os.ErrNotExist) {
-				return "", mapRootError(candidate, err)
-			}
-			break
-		}
-
-		if i == 50 {
-			suffix = "copy." + time.Now().Format(time.RFC3339)
-		}
-	}
-
-	return name + suffix + extension, nil
-}
-
-// Copy copies a given file to the same location and appends a suffix to the
-// file to indicate that it has been copied.
-func (fs *Filesystem) Copy(p string) error {
-	clean, err := cleanRelative(p)
-	if err != nil {
-		return err
-	}
-	root, err := fs.openRoot()
-	if err != nil {
-		return err
-	}
-
-	st, err := root.Stat(clean)
-	if err != nil {
-		return mapRootError(p, err)
-	}
-	if st.IsDir() {
-		return os.ErrNotExist
-	}
-	if !st.Mode().IsRegular() {
-		return &Error{code: ErrCodeNotRegular, resolved: clean, err: ErrNotRegular}
-	}
-
-	source, err := root.OpenFile(clean, os.O_RDONLY|syscall.O_NONBLOCK, 0)
-	if err != nil {
-		return mapRootError(p, err)
-	}
-	defer source.Close()
-
-	info, err := source.Stat()
-	if err != nil {
-		return err
-	}
-	if info.IsDir() || !info.Mode().IsRegular() {
-		return os.ErrNotExist
-	}
-	currentSize := info.Size()
-
-	if err := fs.reserveDisk(currentSize); err != nil {
-		return err
-	}
-	var used int64
-	defer func() { fs.releaseDisk(currentSize, used) }()
-
-	dir := path.Dir(clean)
-	base := path.Base(clean)
-	extension := filepath.Ext(base)
-	baseName := strings.TrimSuffix(base, extension)
-
-	if strings.HasSuffix(baseName, ".tar") {
-		extension = ".tar" + extension
-		baseName = strings.TrimSuffix(baseName, ".tar")
-	}
-
-	var (
-		dstPath string
-		dst     *os.File
-	)
-	for i := 0; ; i++ {
-		var newName string
-		newName, err = fs.findCopySuffix(root, dir, baseName, extension)
-		if err == nil {
-			dstPath = newName
-			if dir != "." {
-				dstPath = path.Join(dir, newName)
-			}
-			dst, err = root.OpenFile(dstPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL|syscall.O_NONBLOCK, info.Mode().Perm())
-		}
-		if err == nil {
-			break
-		}
-		if !errors.Is(err, os.ErrExist) || i >= 10 {
-			return mapRootError(dstPath, err)
-		}
-	}
-	n, err := io.Copy(dst, io.LimitReader(source, currentSize))
-	if cerr := dst.Close(); err == nil {
-		err = cerr
-	}
-	used = n
-
-	if err := fs.chownFile(dstPath); err != nil {
-		return err
-	}
-	return err
-}
-
-// TruncateRootDirectory removes _all_ files and directories from a server's
-// data directory and resets the used disk space to zero.
-func (fs *Filesystem) TruncateRootDirectory() error {
-	root, err := fs.openRoot()
-	if err != nil {
-		return err
-	}
-	entries, err := rootDirFS{root}.ReadDir(".")
-	if err != nil {
-		return err
-	}
-	for _, e := range entries {
-		if err := root.RemoveAll(e.Name()); err != nil {
-			return err
-		}
-	}
-
-	fs.mu.Lock()
-	defer fs.mu.Unlock()
-	// Space reserved by writes that are still in progress remains in use.
-	fs.quota.SetUsage(fs.reserved)
-	if fs.isTest {
-		fs.quota.SetLimit(0)
-	}
-	return nil
-}
-
-// Delete removes a file or folder from the system. Prevents the user from
-// accidentally (or maliciously) removing their root server data directory.
-func (fs *Filesystem) Delete(p string) error {
-	clean, err := cleanRelative(p)
-	if err != nil {
-		return err
-	}
-	if clean == "." {
-		return NewBadPathResolution(p, clean)
-	}
-	root, err := fs.openRoot()
-	if err != nil {
-		return err
-	}
-
-	st, err := root.Lstat(clean)
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return nil
-		}
-		return mapRootError(p, err)
-	}
-
-	var size int64
-	if st.IsDir() {
-		size, _ = fs.freedByDirectory(root, clean)
-	} else {
-		size = freedBy(st)
-	}
-
-	if err := root.RemoveAll(clean); err != nil {
-		var remaining int64
-		if rst, rerr := root.Lstat(clean); rerr == nil {
-			if rst.IsDir() {
-				remaining, _ = fs.freedByDirectory(root, clean)
-			} else {
-				remaining = freedBy(rst)
-			}
-		}
-		if remaining < size {
-			fs.adjustDisk(remaining - size)
-		}
-		return mapRootError(p, err)
-	}
-
-	if size > 0 {
-		fs.adjustDisk(-size)
-	}
-	return nil
-}
-
-// ListDirectory lists the contents of a given directory and returns stat
-// information about each file and folder within it.
-func (fs *Filesystem) ListDirectory(p string) ([]Stat, error) {
-	clean, err := cleanRelative(p)
-	if err != nil {
-		return nil, err
-	}
-	root, err := fs.openRoot()
-	if err != nil {
-		return nil, err
-	}
-	entries, err := rootDirFS{root}.ReadDir(clean)
-	if err != nil {
-		return nil, mapRootError(p, err)
-	}
-
-	out := make([]Stat, 0, len(entries))
-	for _, e := range entries {
-		info, err := e.Info()
-		if err != nil {
-			if errors.Is(err, os.ErrNotExist) {
-				continue
-			}
-			return nil, err
-		}
-
-		var d string
-		if e.Type().IsDir() {
-			d = "inode/directory"
-		} else {
-			d = "application/octet-stream"
-		}
-
-		var m *mimetype.MIME
-		if e.Type().IsRegular() {
-			entryPath := e.Name()
-			if clean != "." {
-				entryPath = path.Join(clean, e.Name())
-			}
-			if f, err := root.OpenFile(entryPath, os.O_RDONLY|syscall.O_NONBLOCK, 0); err == nil {
-				if fst, serr := f.Stat(); serr == nil && fst.Mode().IsRegular() {
-					m, err = mimetype.DetectReader(f)
-					if err != nil {
-						log.Error(err.Error())
-					}
-				}
-				_ = f.Close()
-			} else if !errors.Is(err, os.ErrNotExist) {
-				return nil, mapRootError(entryPath, err)
-			}
-		}
-
-		st := Stat{FileInfo: info, Mimetype: d}
-		if m != nil {
-			st.Mimetype = m.String()
-		}
-		out = append(out, st)
-	}
-
-	slices.SortStableFunc(out, func(a, b Stat) int {
-		return strings.Compare(a.Name(), b.Name())
-	})
-
-	slices.SortStableFunc(out, func(a, b Stat) int {
-		switch {
-		case a.IsDir() == b.IsDir():
-			return 0
-		case a.IsDir():
-			return -1
-		default:
-			return 1
-		}
-	})
-
-	return out, nil
-}
-
 // Destroy closes and deletes the entire filesystem including the server and overlay volume.
 // The data directory is not removed if the overlay is still mounted.
 func (fs *Filesystem) Destroy() error {
@@ -1136,19 +609,4 @@ func SetBindMountPermissions(mounts []environment.Mount) error {
 	}
 
 	return nil
-}
-
-func (fs *Filesystem) Chtimes(p string, atime, mtime time.Time) error {
-	if fs.isTest {
-		return nil
-	}
-	clean, err := cleanRelative(p)
-	if err != nil {
-		return err
-	}
-	root, err := fs.openRoot()
-	if err != nil {
-		return err
-	}
-	return mapRootError(p, root.Chtimes(clean, atime, mtime))
 }
