@@ -1,7 +1,7 @@
 package router
 
 import (
-	"protoxon.com/sls/daemon/server"
+	"github.com/protoxon/sls/daemon/server"
 )
 
 // Resources holds shared dependencies for an API server.

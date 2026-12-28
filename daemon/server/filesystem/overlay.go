@@ -8,8 +8,8 @@ import (
 	"sync/atomic"
 
 	"emperror.dev/errors"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/daemon/internal/overlay"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/internal/overlay"
 )
 
 // OverlayVolume represents a single logical volume composed of multiple OverlayFS

@@ -9,9 +9,9 @@ import (
 	"github.com/apex/log"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/daemon/server"
-	"protoxon.com/sls/internal/httperror"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/server"
+	"github.com/protoxon/sls/internal/httperror"
 )
 
 // AttachRequestID attaches a unique ID to the incoming HTTP request so that any

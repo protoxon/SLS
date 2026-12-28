@@ -5,11 +5,11 @@ import (
 	"net/http"
 
 	"emperror.dev/errors"
-	"protoxon.com/sls/controller/config"
-	"protoxon.com/sls/controller/models"
-	snaps "protoxon.com/sls/controller/snapshot"
-	"protoxon.com/sls/controller/system/id"
-	"protoxon.com/sls/internal/api"
+	"github.com/protoxon/sls/controller/config"
+	"github.com/protoxon/sls/controller/models"
+	snaps "github.com/protoxon/sls/controller/snapshot"
+	"github.com/protoxon/sls/controller/system/id"
+	"github.com/protoxon/sls/internal/api"
 )
 
 // CreateSnapshot records a snapshot and asks the server's node to capture it.

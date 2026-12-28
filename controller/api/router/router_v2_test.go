@@ -14,9 +14,9 @@ import (
 	"oras.land/oras-go/v2/registry/remote"
 	"oras.land/oras-go/v2/registry/remote/auth"
 	"oras.land/oras-go/v2/registry/remote/retry"
-	"protoxon.com/sls/controller/api/router/middleware"
-	"protoxon.com/sls/controller/auth/scope"
-	"protoxon.com/sls/controller/config"
+	"github.com/protoxon/sls/controller/api/router/middleware"
+	"github.com/protoxon/sls/controller/auth/scope"
+	"github.com/protoxon/sls/controller/config"
 )
 
 func doV2(t *testing.T, h http.Handler, path, authorization string, local bool) *httptest.ResponseRecorder {

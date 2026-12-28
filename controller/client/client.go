@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"time"
 
-	"protoxon.com/sls/internal/httpunix"
+	"github.com/protoxon/sls/internal/httpunix"
 )
 
 const (

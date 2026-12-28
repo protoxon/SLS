@@ -2,7 +2,7 @@ package router
 
 import (
 	"github.com/gin-gonic/gin"
-	"protoxon.com/sls/daemon/api/router/middleware"
+	"github.com/protoxon/sls/daemon/api/router/middleware"
 )
 
 // Configure configures the routing infrastructure.

@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/opencontainers/go-digest"
-	"protoxon.com/sls/internal/volume"
+	"github.com/protoxon/sls/internal/volume"
 )
 
 func TestBuildPrinterPushLayout(t *testing.T) {

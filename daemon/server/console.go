@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/mitchellh/colorstring"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/daemon/system"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/system"
 )
 
 // appName is a local cache variable to avoid having to make expensive copies of

@@ -7,9 +7,9 @@ import (
 	"sync"
 	"testing"
 
-	"protoxon.com/sls/controller/config"
-	"protoxon.com/sls/controller/internal/database"
-	"protoxon.com/sls/controller/models"
+	"github.com/protoxon/sls/controller/config"
+	"github.com/protoxon/sls/controller/internal/database"
+	"github.com/protoxon/sls/controller/models"
 )
 
 var snapshotDBOnce sync.Once

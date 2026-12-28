@@ -18,10 +18,10 @@ import (
 	"oras.land/oras-go/v2/errdef"
 	"oras.land/oras-go/v2/registry/remote"
 	"oras.land/oras-go/v2/registry/remote/errcode"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/daemon/oras/client"
-	"protoxon.com/sls/daemon/system"
-	"protoxon.com/sls/internal/volume"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/oras/client"
+	"github.com/protoxon/sls/daemon/system"
+	"github.com/protoxon/sls/internal/volume"
 )
 
 const (

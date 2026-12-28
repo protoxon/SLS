@@ -4,9 +4,9 @@ import (
 	"strings"
 
 	"emperror.dev/errors"
-	"protoxon.com/sls/controller/models"
-	"protoxon.com/sls/internal/api"
-	"protoxon.com/sls/internal/snapshot"
+	"github.com/protoxon/sls/controller/models"
+	"github.com/protoxon/sls/internal/api"
+	"github.com/protoxon/sls/internal/snapshot"
 )
 
 // Expand loads requested and the snapshots they were stacked on, highest

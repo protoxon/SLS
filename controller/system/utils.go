@@ -6,7 +6,7 @@ import (
 	"io"
 
 	"github.com/fatih/color"
-	shared "protoxon.com/sls/internal/system"
+	shared "github.com/protoxon/sls/internal/system"
 )
 
 // Red color for log formatting

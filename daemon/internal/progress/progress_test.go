@@ -6,7 +6,7 @@ import (
 
 	"github.com/franela/goblin"
 
-	"protoxon.com/sls/daemon/internal/progress"
+	"github.com/protoxon/sls/daemon/internal/progress"
 )
 
 func TestProgress(t *testing.T) {

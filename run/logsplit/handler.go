@@ -5,7 +5,7 @@ package logsplit
 
 import (
 	"github.com/apex/log"
-	"protoxon.com/sls/internal/logcomponent"
+	"github.com/protoxon/sls/internal/logcomponent"
 )
 
 // Handler fans one log entry out to the console and the side that produced it.

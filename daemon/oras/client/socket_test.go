@@ -9,8 +9,8 @@ import (
 
 	"oras.land/oras-go/v2/registry/remote/auth"
 	"oras.land/oras-go/v2/registry/remote/retry"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/internal/httpunix"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/internal/httpunix"
 )
 
 func TestRepositoryUsesPeerSocketForRemoteHost(t *testing.T) {

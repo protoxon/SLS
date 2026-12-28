@@ -8,8 +8,8 @@ import (
 	"emperror.dev/errors"
 	"github.com/apex/log"
 	"github.com/gin-gonic/gin"
-	"protoxon.com/sls/controller/server"
-	"protoxon.com/sls/internal/httperror"
+	"github.com/protoxon/sls/controller/server"
+	"github.com/protoxon/sls/internal/httperror"
 )
 
 // RequestError is a custom error type returned when something goes wrong with

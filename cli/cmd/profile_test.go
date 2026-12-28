@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/spf13/pflag"
-	"protoxon.com/sls/cli/config"
+	"github.com/protoxon/sls/cli/config"
 )
 
 func TestProfileListAndSwitch(t *testing.T) {

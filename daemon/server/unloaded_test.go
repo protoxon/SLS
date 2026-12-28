@@ -8,9 +8,9 @@ import (
 	"time"
 
 	"emperror.dev/errors"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/daemon/models"
-	"protoxon.com/sls/internal/process"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/models"
+	"github.com/protoxon/sls/internal/process"
 )
 
 // unloadedTestManager sets up the daemon directories with the base folder

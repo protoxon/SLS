@@ -3,9 +3,9 @@
 package cmd
 
 import (
-	controllercmd "protoxon.com/sls/controller/cmd"
-	daemoncmd "protoxon.com/sls/daemon/cmd"
-	runcmd "protoxon.com/sls/run/cmd"
+	controllercmd "github.com/protoxon/sls/controller/cmd"
+	daemoncmd "github.com/protoxon/sls/daemon/cmd"
+	runcmd "github.com/protoxon/sls/run/cmd"
 )
 
 func init() {

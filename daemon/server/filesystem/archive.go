@@ -15,8 +15,8 @@ import (
 	"github.com/klauspost/pgzip"
 	ignore "github.com/sabhiram/go-gitignore"
 
-	"protoxon.com/sls/daemon/internal/progress"
-	"protoxon.com/sls/daemon/internal/ufs"
+	"github.com/protoxon/sls/daemon/internal/progress"
+	"github.com/protoxon/sls/daemon/internal/ufs"
 )
 
 const memory = 4 * 1024

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"protoxon.com/sls/daemon/system"
+	"github.com/protoxon/sls/daemon/system"
 )
 
 // Progress is used to track the progress of any I/O operation that are being

@@ -8,14 +8,14 @@ import (
 
 	"github.com/apex/log"
 	"github.com/gin-gonic/gin"
-	"protoxon.com/sls/controller/api/router/middleware"
-	"protoxon.com/sls/controller/blueprint"
-	"protoxon.com/sls/controller/config"
-	"protoxon.com/sls/controller/models"
-	"protoxon.com/sls/controller/software"
-	"protoxon.com/sls/controller/system"
-	"protoxon.com/sls/internal/events"
-	"protoxon.com/sls/internal/httperror"
+	"github.com/protoxon/sls/controller/api/router/middleware"
+	"github.com/protoxon/sls/controller/blueprint"
+	"github.com/protoxon/sls/controller/config"
+	"github.com/protoxon/sls/controller/models"
+	"github.com/protoxon/sls/controller/software"
+	"github.com/protoxon/sls/controller/system"
+	"github.com/protoxon/sls/internal/events"
+	"github.com/protoxon/sls/internal/httperror"
 )
 
 func (r *Router) getAllBlueprints(c *gin.Context) {
@@ -339,7 +339,7 @@ func reloadErrors[T any](errs []T) []T {
 }
 
 func (r *Router) postReloadSoftware(c *gin.Context) {
-	loaded, err := software.LoadAllSoftware(config.Get().System.Software)
+	loaded, err := software.LoadSoftware(config.Get().System.Software)
 	if err != nil {
 		log.WithError(err).Error("failed to load software configurations")
 		httperror.AbortWithJSON(c, http.StatusInternalServerError, err.Error(), "Failed to reload software.")

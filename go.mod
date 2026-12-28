@@ -1,4 +1,4 @@
-module protoxon.com/sls
+module github.com/protoxon/sls
 
 go 1.27.2
 

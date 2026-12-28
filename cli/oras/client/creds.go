@@ -15,8 +15,8 @@ import (
 	"golang.org/x/term"
 	"oras.land/oras-go/v2/registry/remote/auth"
 	"oras.land/oras-go/v2/registry/remote/credentials"
-	"protoxon.com/sls/cli/api"
-	"protoxon.com/sls/cli/config"
+	"github.com/protoxon/sls/cli/api"
+	"github.com/protoxon/sls/cli/config"
 )
 
 type promptFunc func(ctx context.Context, serverAddress string) (auth.Credential, error)

@@ -15,7 +15,7 @@ import (
 	oras "oras.land/oras-go/v2"
 	"oras.land/oras-go/v2/content"
 	"oras.land/oras-go/v2/errdef"
-	"protoxon.com/sls/internal/volume/compress"
+	"github.com/protoxon/sls/internal/volume/compress"
 )
 
 // PackOptions controls how a volume tree is packed.

@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"protoxon.com/sls/internal/version"
+	"github.com/protoxon/sls/internal/version"
 )
 
 func postBanner(c *gin.Context) {

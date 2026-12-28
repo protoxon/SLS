@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/docker/docker/api/types/container"
-	"protoxon.com/sls/internal/api"
+	"github.com/protoxon/sls/internal/api"
 )
 
 func TestSetCPUDelta(t *testing.T) {

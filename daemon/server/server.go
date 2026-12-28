@@ -11,16 +11,16 @@ import (
 
 	"emperror.dev/errors"
 	"github.com/apex/log"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/daemon/environment"
-	"protoxon.com/sls/daemon/models"
-	"protoxon.com/sls/daemon/oras/store"
-	"protoxon.com/sls/daemon/remote"
-	"protoxon.com/sls/daemon/server/filesystem"
-	"protoxon.com/sls/daemon/system"
-	"protoxon.com/sls/internal/api"
-	"protoxon.com/sls/internal/events"
-	"protoxon.com/sls/internal/process"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/environment"
+	"github.com/protoxon/sls/daemon/models"
+	"github.com/protoxon/sls/daemon/oras/store"
+	"github.com/protoxon/sls/daemon/remote"
+	"github.com/protoxon/sls/daemon/server/filesystem"
+	"github.com/protoxon/sls/daemon/system"
+	"github.com/protoxon/sls/internal/api"
+	"github.com/protoxon/sls/internal/events"
+	"github.com/protoxon/sls/internal/process"
 )
 
 // Server is the high level definition for a server instance being controlled

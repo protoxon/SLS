@@ -7,9 +7,9 @@ import (
 
 	"emperror.dev/errors"
 	"gopkg.in/yaml.v3"
-	"protoxon.com/sls/controller/config"
-	"protoxon.com/sls/controller/environment"
-	"protoxon.com/sls/controller/software"
+	"github.com/protoxon/sls/controller/config"
+	"github.com/protoxon/sls/controller/environment"
+	"github.com/protoxon/sls/controller/software"
 )
 
 var softwareRegistry *software.Registry

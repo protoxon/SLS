@@ -2,9 +2,9 @@ package server
 
 import (
 	"emperror.dev/errors"
-	"protoxon.com/sls/controller/blueprint"
-	"protoxon.com/sls/controller/software"
-	"protoxon.com/sls/internal/process"
+	"github.com/protoxon/sls/controller/blueprint"
+	"github.com/protoxon/sls/controller/software"
+	"github.com/protoxon/sls/internal/process"
 )
 
 // mergedConfig holds merged Find map and Parser for a single file (last layer wins for Parser).

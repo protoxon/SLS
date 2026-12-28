@@ -6,7 +6,7 @@ import (
 
 	"emperror.dev/errors"
 	"github.com/gin-gonic/gin"
-	"protoxon.com/sls/controller/models"
+	"github.com/protoxon/sls/controller/models"
 )
 
 // ServerClient is a dedicated REST client for interacting with the API endpoints of a specific server.

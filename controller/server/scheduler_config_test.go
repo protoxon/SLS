@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/creasty/defaults"
-	"protoxon.com/sls/controller/config"
-	"protoxon.com/sls/controller/scheduler"
+	"github.com/protoxon/sls/controller/config"
+	"github.com/protoxon/sls/controller/scheduler"
 )
 
 // Without a loaded config the controller falls back to DefaultConfig. That

@@ -7,8 +7,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/grokify/coreforge/identity/apikey"
 	"gorm.io/gorm"
-	"protoxon.com/sls/controller/internal/database"
-	"protoxon.com/sls/controller/models"
+	"github.com/protoxon/sls/controller/internal/database"
+	"github.com/protoxon/sls/controller/models"
 )
 
 // repository handles storing and retrieving api keys from the gorm database

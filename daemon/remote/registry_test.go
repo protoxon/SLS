@@ -3,8 +3,8 @@ package remote
 import (
 	"testing"
 
-	"protoxon.com/sls/daemon/models"
-	orasclient "protoxon.com/sls/daemon/oras/client"
+	"github.com/protoxon/sls/daemon/models"
+	orasclient "github.com/protoxon/sls/daemon/oras/client"
 )
 
 func TestSyncRegistryIfChangedSkipsSameRevision(t *testing.T) {

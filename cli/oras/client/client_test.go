@@ -11,7 +11,7 @@ import (
 
 	"emperror.dev/errors"
 	"oras.land/oras-go/v2/registry/remote/errcode"
-	"protoxon.com/sls/cli/config"
+	"github.com/protoxon/sls/cli/config"
 )
 
 func TestRepositoryName(t *testing.T) {

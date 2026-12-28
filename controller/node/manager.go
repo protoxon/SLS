@@ -7,9 +7,9 @@ import (
 	"time"
 
 	"github.com/apex/log"
-	"protoxon.com/sls/controller/client"
-	"protoxon.com/sls/controller/node/allocator"
-	"protoxon.com/sls/internal/api"
+	"github.com/protoxon/sls/controller/client"
+	"github.com/protoxon/sls/controller/node/allocator"
+	"github.com/protoxon/sls/internal/api"
 )
 
 type Manager struct {

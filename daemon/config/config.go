@@ -23,9 +23,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/mitchellh/colorstring"
 	"golang.org/x/sys/unix"
-	"protoxon.com/sls/daemon/system"
-	"protoxon.com/sls/internal/api"
-	"protoxon.com/sls/internal/configenv"
+	"github.com/protoxon/sls/daemon/system"
+	"github.com/protoxon/sls/internal/api"
+	"github.com/protoxon/sls/internal/configenv"
 )
 
 var Path = "/etc/sls/daemon/config.yml"

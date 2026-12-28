@@ -9,8 +9,8 @@ import (
 
 	"github.com/acobaugh/osrelease"
 	"github.com/docker/docker/pkg/parsers/kernel"
-	"protoxon.com/sls/internal/api"
-	"protoxon.com/sls/internal/version"
+	"github.com/protoxon/sls/internal/api"
+	"github.com/protoxon/sls/internal/version"
 )
 
 type System = api.System

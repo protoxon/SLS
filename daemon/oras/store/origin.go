@@ -11,7 +11,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/name"
 	"github.com/opencontainers/go-digest"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
-	"protoxon.com/sls/daemon/oras/client"
+	"github.com/protoxon/sls/daemon/oras/client"
 )
 
 const originFile = "origin.json"

@@ -17,8 +17,8 @@ import (
 	"oras.land/oras-go/v2/content/memory"
 	"oras.land/oras-go/v2/errdef"
 	"oras.land/oras-go/v2/registry/remote/errcode"
-	"protoxon.com/sls/daemon/system"
-	"protoxon.com/sls/internal/volume"
+	"github.com/protoxon/sls/daemon/system"
+	"github.com/protoxon/sls/internal/volume"
 )
 
 func packTree(t *testing.T, files map[string]string) (*memory.Store, volume.PackOptions) {

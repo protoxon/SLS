@@ -8,11 +8,11 @@ import (
 	"emperror.dev/errors"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
-	"protoxon.com/sls/controller/client"
-	"protoxon.com/sls/controller/internal/database"
-	"protoxon.com/sls/controller/models"
-	"protoxon.com/sls/controller/node/allocator"
-	"protoxon.com/sls/internal/api"
+	"github.com/protoxon/sls/controller/client"
+	"github.com/protoxon/sls/controller/internal/database"
+	"github.com/protoxon/sls/controller/models"
+	"github.com/protoxon/sls/controller/node/allocator"
+	"github.com/protoxon/sls/internal/api"
 )
 
 type Node struct {

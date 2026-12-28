@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"emperror.dev/errors"
-	"protoxon.com/sls/internal/system"
+	"github.com/protoxon/sls/internal/system"
 )
 
 // Event represents an Event sent over a Bus.

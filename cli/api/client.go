@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"emperror.dev/errors"
-	"protoxon.com/sls/cli/config"
+	"github.com/protoxon/sls/cli/config"
 )
 
 var ErrNotLoggedIn = errors.New("not logged in; run sls login, or sls token create on the Controller host")

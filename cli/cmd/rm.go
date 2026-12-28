@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/spf13/cobra"
-	"protoxon.com/sls/cli/oras/client"
+	"github.com/protoxon/sls/cli/oras/client"
 )
 
 var rmCmd = &cobra.Command{

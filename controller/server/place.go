@@ -8,16 +8,16 @@ import (
 
 	"emperror.dev/errors"
 	"github.com/apex/log"
-	"protoxon.com/sls/controller/blueprint"
-	"protoxon.com/sls/controller/client"
-	"protoxon.com/sls/controller/config"
-	"protoxon.com/sls/controller/environment"
-	"protoxon.com/sls/controller/internal/database"
-	"protoxon.com/sls/controller/models"
-	"protoxon.com/sls/controller/node"
-	"protoxon.com/sls/controller/scheduler"
-	"protoxon.com/sls/controller/server/repository"
-	"protoxon.com/sls/internal/api"
+	"github.com/protoxon/sls/controller/blueprint"
+	"github.com/protoxon/sls/controller/client"
+	"github.com/protoxon/sls/controller/config"
+	"github.com/protoxon/sls/controller/environment"
+	"github.com/protoxon/sls/controller/internal/database"
+	"github.com/protoxon/sls/controller/models"
+	"github.com/protoxon/sls/controller/node"
+	"github.com/protoxon/sls/controller/scheduler"
+	"github.com/protoxon/sls/controller/server/repository"
+	"github.com/protoxon/sls/internal/api"
 )
 
 const placeAttempts = 3

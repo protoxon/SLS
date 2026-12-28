@@ -8,9 +8,9 @@ import (
 
 	"emperror.dev/errors"
 	"github.com/google/uuid"
-	"protoxon.com/sls/daemon/environment"
-	"protoxon.com/sls/daemon/environment/docker"
-	"protoxon.com/sls/daemon/server/filesystem"
+	"github.com/protoxon/sls/daemon/environment"
+	"github.com/protoxon/sls/daemon/environment/docker"
+	"github.com/protoxon/sls/daemon/server/filesystem"
 )
 
 type PowerAction string

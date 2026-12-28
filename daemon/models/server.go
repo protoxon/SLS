@@ -1,6 +1,6 @@
 package models
 
-import "protoxon.com/sls/internal/api"
+import "github.com/protoxon/sls/internal/api"
 
 // ServerConfiguration is the runtime document fetched from Controller.
 type ServerConfiguration = api.ServerConfiguration

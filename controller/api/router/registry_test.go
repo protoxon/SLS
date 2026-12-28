@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	"protoxon.com/sls/controller/config"
+	"github.com/protoxon/sls/controller/config"
 )
 
 func TestGetNodeRegistryEmpty(t *testing.T) {

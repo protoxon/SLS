@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"emperror.dev/errors"
-	"protoxon.com/sls/controller/software"
+	"github.com/protoxon/sls/controller/software"
 )
 
 // UnmarshalYAML implements a custom YAML unmarshaler for Defaults.

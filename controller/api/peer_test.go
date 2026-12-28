@@ -8,10 +8,10 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"protoxon.com/sls/controller/api/router"
-	"protoxon.com/sls/controller/auth"
-	"protoxon.com/sls/controller/config"
-	"protoxon.com/sls/internal/httpunix"
+	"github.com/protoxon/sls/controller/api/router"
+	"github.com/protoxon/sls/controller/auth"
+	"github.com/protoxon/sls/controller/config"
+	"github.com/protoxon/sls/internal/httpunix"
 )
 
 func TestAPISocketTrustsLocalNode(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"emperror.dev/errors"
-	"protoxon.com/sls/controller/models"
+	"github.com/protoxon/sls/controller/models"
 )
 
 func mustAllocator(t *testing.T, allocs []models.Allocation) *Allocator {

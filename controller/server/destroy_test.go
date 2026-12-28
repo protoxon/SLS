@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"protoxon.com/sls/controller/client"
-	"protoxon.com/sls/controller/node"
-	"protoxon.com/sls/internal/api"
+	"github.com/protoxon/sls/controller/client"
+	"github.com/protoxon/sls/controller/node"
+	"github.com/protoxon/sls/internal/api"
 )
 
 // The node's deleted event and the delete request both clean up. The second

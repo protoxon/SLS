@@ -6,9 +6,9 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"protoxon.com/sls/controller/auth"
-	"protoxon.com/sls/controller/auth/scope"
-	"protoxon.com/sls/controller/config"
+	"github.com/protoxon/sls/controller/auth"
+	"github.com/protoxon/sls/controller/auth/scope"
+	"github.com/protoxon/sls/controller/config"
 )
 
 const (

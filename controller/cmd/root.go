@@ -9,18 +9,18 @@ import (
 
 	"github.com/apex/log"
 	"github.com/spf13/cobra"
-	"protoxon.com/sls/controller/api"
-	"protoxon.com/sls/controller/api/router"
-	"protoxon.com/sls/controller/auth"
-	"protoxon.com/sls/controller/blueprint"
-	"protoxon.com/sls/controller/client"
-	"protoxon.com/sls/controller/config"
-	"protoxon.com/sls/controller/internal/database"
-	"protoxon.com/sls/controller/node"
-	"protoxon.com/sls/controller/plugins"
-	"protoxon.com/sls/controller/server"
-	"protoxon.com/sls/controller/software"
-	"protoxon.com/sls/controller/telemetry"
+	"github.com/protoxon/sls/controller/api"
+	"github.com/protoxon/sls/controller/api/router"
+	"github.com/protoxon/sls/controller/auth"
+	"github.com/protoxon/sls/controller/blueprint"
+	"github.com/protoxon/sls/controller/client"
+	"github.com/protoxon/sls/controller/config"
+	"github.com/protoxon/sls/controller/internal/database"
+	"github.com/protoxon/sls/controller/node"
+	"github.com/protoxon/sls/controller/plugins"
+	"github.com/protoxon/sls/controller/server"
+	"github.com/protoxon/sls/controller/software"
+	"github.com/protoxon/sls/controller/telemetry"
 )
 
 // StartOptions controls controller startup after Prepare has loaded config.
@@ -113,7 +113,7 @@ func Start(ctx context.Context, opts StartOptions) (*Running, error) {
 	// Initialize the software configurations
 	// =========================================================
 	softwareRegistry := software.NewRegistry()
-	sw, err := software.LoadAllSoftware(config.Get().System.Software)
+	sw, err := software.LoadSoftware(config.Get().System.Software)
 	if err != nil {
 		cancel()
 		log.WithError(err).Fatal("failed to load software configurations")

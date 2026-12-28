@@ -5,8 +5,8 @@ import (
 	"time"
 
 	"emperror.dev/errors"
-	"protoxon.com/sls/controller/models"
-	ociregistry "protoxon.com/sls/controller/registry"
+	"github.com/protoxon/sls/controller/models"
+	ociregistry "github.com/protoxon/sls/controller/registry"
 )
 
 // ErrInUse is returned when a server still mounts the snapshot.

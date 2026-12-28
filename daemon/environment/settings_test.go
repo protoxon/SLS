@@ -3,7 +3,7 @@ package environment
 import (
 	"testing"
 
-	"protoxon.com/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/config"
 )
 
 func TestAsContainerResourcesHonorsStamps(t *testing.T) {

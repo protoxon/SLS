@@ -1,6 +1,6 @@
 package software
 
-import "protoxon.com/sls/controller/environment"
+import "github.com/protoxon/sls/controller/environment"
 
 type Software struct {
 	Id            string              `yaml:"id" json:"id"`
@@ -14,19 +14,9 @@ type Software struct {
 	// Optional: default resource limits for servers using this software
 	Limits  *environment.Limits   `yaml:"limits,omitempty" json:"limits,omitempty"`
 	Configs map[string]ConfigFile `yaml:"configs,omitempty" json:"configs,omitempty"`
-	// Optional: fetch newer YAML from URL when enabled (see SoftwareUpdate).
-	Update *SoftwareUpdate `yaml:"update,omitempty" json:"update,omitempty"`
 	// MinecraftEULA requires eula=true in the software directory eula.txt
 	// before servers using this software can be created.
 	MinecraftEULA bool `yaml:"minecraft-eula,omitempty" json:"minecraft_eula,omitempty"`
-}
-
-// SoftwareUpdate configures automatic refresh of this software definition from a remote URL
-// when Controller loads software (startup and software reload). GitHub "blob" page URLs are
-// resolved to raw.githubusercontent.com for download.
-type SoftwareUpdate struct {
-	Enabled bool   `yaml:"enabled" json:"enabled"`
-	URL     string `yaml:"url" json:"url"`
 }
 
 type ConfigFile struct {

@@ -5,10 +5,10 @@ import (
 	"net/http"
 	"testing"
 
-	"protoxon.com/sls/controller/auth/scope"
-	"protoxon.com/sls/controller/client"
-	"protoxon.com/sls/controller/node"
-	"protoxon.com/sls/controller/server"
+	"github.com/protoxon/sls/controller/auth/scope"
+	"github.com/protoxon/sls/controller/client"
+	"github.com/protoxon/sls/controller/node"
+	"github.com/protoxon/sls/controller/server"
 )
 
 func TestListServersByNode(t *testing.T) {

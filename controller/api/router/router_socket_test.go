@@ -8,12 +8,12 @@ import (
 	"testing"
 
 	"github.com/gorilla/websocket"
-	"protoxon.com/sls/controller/auth/scope"
-	"protoxon.com/sls/controller/client"
-	"protoxon.com/sls/controller/config"
-	"protoxon.com/sls/controller/node"
-	"protoxon.com/sls/controller/server"
-	"protoxon.com/sls/internal/httpunix"
+	"github.com/protoxon/sls/controller/auth/scope"
+	"github.com/protoxon/sls/controller/client"
+	"github.com/protoxon/sls/controller/config"
+	"github.com/protoxon/sls/controller/node"
+	"github.com/protoxon/sls/controller/server"
+	"github.com/protoxon/sls/internal/httpunix"
 )
 
 func TestRegisterSocketReplacesClient(t *testing.T) {

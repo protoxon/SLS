@@ -9,9 +9,9 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	"protoxon.com/sls/controller/blueprint"
-	"protoxon.com/sls/controller/config"
-	"protoxon.com/sls/controller/software"
+	"github.com/protoxon/sls/controller/blueprint"
+	"github.com/protoxon/sls/controller/config"
+	"github.com/protoxon/sls/controller/software"
 )
 
 func TestReloadErrorsNilSliceEncodesEmptyArray(t *testing.T) {
@@ -66,7 +66,7 @@ func TestPostReloadEmptyDirectories(t *testing.T) {
 	}
 
 	softwareBody := postReload(t, rt.postReloadSoftware)
-	if softwareBody.Software != 0 {
+	if softwareBody.Software != 2 {
 		t.Fatalf("software count: %+v", softwareBody)
 	}
 	if softwareBody.Errors == nil || len(softwareBody.Errors) != 0 {
@@ -109,7 +109,7 @@ func TestPostReloadReportsSkippedFiles(t *testing.T) {
 	}
 
 	softwareBody := postReload(t, rt.postReloadSoftware)
-	if softwareBody.Software != 0 || len(softwareBody.Errors) != 1 {
+	if softwareBody.Software != 2 || len(softwareBody.Errors) != 1 {
 		t.Fatalf("software reload: %+v", softwareBody)
 	}
 	if softwareBody.Errors[0].Kind != "software" || softwareBody.Errors[0].Path != "broken.yml" {

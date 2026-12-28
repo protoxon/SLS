@@ -39,7 +39,7 @@ make test
 
 To try a local stack, `sls run -dev` starts the controller and a daemon together. That path needs Linux, Docker, and `CAP_SYS_ADMIN`. Overlay and filesystem tests may skip when the environment cannot create the mounts they need.
 
-Software definitions live in `software/`. If you add or change one, keep it consistent with the existing files and the [software configuration docs](https://protoxon.github.io/sls-docs/guide/software-configurations/introduction.html).
+Official software definitions live in `software/` and are compiled into Controller. Controller loads `paper` and `spigot` from that binary. The software directory is for custom definitions under a new software id. If you add or change an official file, keep it consistent with the existing files and the [software configuration docs](https://protoxon.github.io/sls-docs/guide/software-configurations/introduction.html). Rebuild Controller after editing official YAML.
 
 ## Contact
 

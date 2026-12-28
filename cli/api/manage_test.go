@@ -8,7 +8,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"protoxon.com/sls/cli/config"
+	"github.com/protoxon/sls/cli/config"
 )
 
 func TestServerListPowerDelete(t *testing.T) {

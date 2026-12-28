@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/huh"
-	"protoxon.com/sls/cli/api"
+	"github.com/protoxon/sls/cli/api"
 )
 
 func selectScopes(grantable []api.ScopeInfo, in io.Reader, out io.Writer) ([]string, error) {

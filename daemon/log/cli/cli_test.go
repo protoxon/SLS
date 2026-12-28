@@ -7,10 +7,10 @@ import (
 
 	"emperror.dev/errors"
 	"github.com/apex/log"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/daemon/system"
-	"protoxon.com/sls/internal/logcomponent"
-	"protoxon.com/sls/run/logsplit"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/system"
+	"github.com/protoxon/sls/internal/logcomponent"
+	"github.com/protoxon/sls/run/logsplit"
 )
 
 func logError(err error) string {

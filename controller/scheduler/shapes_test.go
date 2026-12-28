@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"protoxon.com/sls/internal/api"
+	"github.com/protoxon/sls/internal/api"
 )
 
 func TestAdmissionMixedSizes(t *testing.T) {

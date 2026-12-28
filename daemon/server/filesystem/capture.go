@@ -10,9 +10,9 @@ import (
 
 	"emperror.dev/errors"
 	"golang.org/x/sys/unix"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/daemon/internal/overlay"
-	"protoxon.com/sls/internal/snapshot"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/internal/overlay"
+	"github.com/protoxon/sls/internal/snapshot"
 )
 
 var errSnapshotInProgress = errors.New("snapshot in progress")

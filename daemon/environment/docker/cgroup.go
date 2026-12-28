@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/apex/log"
-	"protoxon.com/sls/internal/api"
+	"github.com/protoxon/sls/internal/api"
 )
 
 // SampleCgroup reads this container's memory and CPU counters from the host

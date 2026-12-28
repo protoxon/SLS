@@ -4,9 +4,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	controllerconfig "protoxon.com/sls/controller/config"
-	daemonconfig "protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/run/devconfig"
+	controllerconfig "github.com/protoxon/sls/controller/config"
+	daemonconfig "github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/run/devconfig"
 )
 
 func TestApplyPeerSocketsOnlyWhenBothSidesRun(t *testing.T) {

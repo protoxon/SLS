@@ -3,7 +3,7 @@ package blueprint
 import (
 	"strings"
 
-	"protoxon.com/sls/controller/software"
+	"github.com/protoxon/sls/controller/software"
 )
 
 // Defaults define implicit overlays applied to matching blueprints.

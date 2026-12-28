@@ -8,11 +8,11 @@ import (
 	"time"
 
 	"github.com/apex/log"
-	"protoxon.com/sls/daemon/environment"
-	"protoxon.com/sls/daemon/remote"
-	"protoxon.com/sls/daemon/system"
-	"protoxon.com/sls/internal/events"
-	"protoxon.com/sls/internal/stats"
+	"github.com/protoxon/sls/daemon/environment"
+	"github.com/protoxon/sls/daemon/remote"
+	"github.com/protoxon/sls/daemon/system"
+	"github.com/protoxon/sls/internal/events"
+	"github.com/protoxon/sls/internal/stats"
 )
 
 type diskSpaceLimiter struct {

@@ -3,7 +3,7 @@ package environment
 import (
 	"emperror.dev/errors"
 	"github.com/creasty/defaults"
-	"protoxon.com/sls/internal/api"
+	"github.com/protoxon/sls/internal/api"
 )
 
 func CopyLimits(orig *Limits) *Limits {

@@ -12,13 +12,13 @@ import (
 
 	"github.com/gbrlsnchs/jwt/v3"
 	"github.com/gorilla/websocket"
-	"protoxon.com/sls/controller/auth/scope"
-	"protoxon.com/sls/controller/blueprint"
-	"protoxon.com/sls/controller/client"
-	"protoxon.com/sls/controller/config"
-	"protoxon.com/sls/controller/internal/database"
-	"protoxon.com/sls/controller/node"
-	"protoxon.com/sls/controller/server"
+	"github.com/protoxon/sls/controller/auth/scope"
+	"github.com/protoxon/sls/controller/blueprint"
+	"github.com/protoxon/sls/controller/client"
+	"github.com/protoxon/sls/controller/config"
+	"github.com/protoxon/sls/controller/internal/database"
+	"github.com/protoxon/sls/controller/node"
+	"github.com/protoxon/sls/controller/server"
 )
 
 func TestServerWebsocketTicket(t *testing.T) {

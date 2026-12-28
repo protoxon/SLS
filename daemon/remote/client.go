@@ -7,11 +7,11 @@ import (
 	"time"
 
 	"github.com/apex/log"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/daemon/models"
-	"protoxon.com/sls/daemon/oras/store"
-	"protoxon.com/sls/internal/api"
-	"protoxon.com/sls/internal/httpunix"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/models"
+	"github.com/protoxon/sls/daemon/oras/store"
+	"github.com/protoxon/sls/internal/api"
+	"github.com/protoxon/sls/internal/httpunix"
 )
 
 type Client interface {

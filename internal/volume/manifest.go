@@ -3,7 +3,7 @@ package volume
 import (
 	"github.com/opencontainers/go-digest"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
-	"protoxon.com/sls/internal/volume/compress"
+	"github.com/protoxon/sls/internal/volume/compress"
 )
 
 const (

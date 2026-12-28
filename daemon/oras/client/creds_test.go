@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"oras.land/oras-go/v2/registry/remote/auth"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/daemon/models"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/models"
 )
 
 func TestNormalizeRegistryHost(t *testing.T) {

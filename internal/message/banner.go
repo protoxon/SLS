@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/mitchellh/colorstring"
-	"protoxon.com/sls/internal/version"
+	"github.com/protoxon/sls/internal/version"
 )
 
 // Start prints the SLS banner. name is the application shown beside the

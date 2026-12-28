@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
-	"protoxon.com/sls/cli/api"
+	"github.com/protoxon/sls/cli/api"
 )
 
 var (

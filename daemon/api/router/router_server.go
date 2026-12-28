@@ -11,9 +11,9 @@ import (
 	"emperror.dev/errors"
 	"github.com/apex/log"
 	"github.com/gin-gonic/gin"
-	"protoxon.com/sls/daemon/api/router/middleware"
-	"protoxon.com/sls/daemon/server"
-	"protoxon.com/sls/internal/httperror"
+	"github.com/protoxon/sls/daemon/api/router/middleware"
+	"github.com/protoxon/sls/daemon/server"
+	"github.com/protoxon/sls/internal/httperror"
 )
 
 // Handles a request to control the power state of a server. If the action being passed

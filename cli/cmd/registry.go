@@ -8,8 +8,8 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"protoxon.com/sls/cli/config"
-	"protoxon.com/sls/cli/oras/client"
+	"github.com/protoxon/sls/cli/config"
+	"github.com/protoxon/sls/cli/oras/client"
 )
 
 var (

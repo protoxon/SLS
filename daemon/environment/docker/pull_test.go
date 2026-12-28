@@ -12,7 +12,7 @@ import (
 
 	"emperror.dev/errors"
 	"github.com/docker/docker/client"
-	"protoxon.com/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/config"
 )
 
 // fakeDocker serves the two endpoints the pull code uses.

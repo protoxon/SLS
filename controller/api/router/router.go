@@ -6,11 +6,11 @@ import (
 
 	"github.com/apex/log"
 	"github.com/gin-gonic/gin"
-	"protoxon.com/sls/controller/api/router/middleware"
-	"protoxon.com/sls/controller/auth/scope"
-	"protoxon.com/sls/controller/config"
-	ociregistry "protoxon.com/sls/controller/registry"
-	"protoxon.com/sls/internal/httperror"
+	"github.com/protoxon/sls/controller/api/router/middleware"
+	"github.com/protoxon/sls/controller/auth/scope"
+	"github.com/protoxon/sls/controller/config"
+	ociregistry "github.com/protoxon/sls/controller/registry"
+	"github.com/protoxon/sls/internal/httperror"
 )
 
 // Configure configures the routing infrastructure.

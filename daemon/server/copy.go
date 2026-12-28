@@ -9,8 +9,8 @@ import (
 
 	"emperror.dev/errors"
 	"github.com/apex/log"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/daemon/server/filesystem"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/server/filesystem"
 )
 
 // PerformCopy runs the copy entries from the server config. Each entry has Source

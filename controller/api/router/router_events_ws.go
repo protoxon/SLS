@@ -7,9 +7,9 @@ import (
 	"github.com/apex/log"
 	"github.com/gin-gonic/gin"
 	ws "github.com/gorilla/websocket"
-	"protoxon.com/sls/controller/api/router/middleware"
-	"protoxon.com/sls/controller/api/router/websocket"
-	"protoxon.com/sls/internal/events"
+	"github.com/protoxon/sls/controller/api/router/middleware"
+	"github.com/protoxon/sls/controller/api/router/websocket"
+	"github.com/protoxon/sls/internal/events"
 )
 
 var expectedCloseCodes = []int{

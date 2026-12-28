@@ -11,10 +11,10 @@ import (
 
 	"github.com/apex/log"
 	"github.com/fatih/color"
-	"protoxon.com/sls/daemon/api/router"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/daemon/system"
-	"protoxon.com/sls/internal/httpunix"
+	"github.com/protoxon/sls/daemon/api/router"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/system"
+	"github.com/protoxon/sls/internal/httpunix"
 )
 
 type Server interface {

@@ -5,8 +5,8 @@ import (
 	"strconv"
 
 	"github.com/docker/go-connections/nat"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/internal/api"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/internal/api"
 )
 
 // Allocations are the ports assigned to a server. Docker binding helpers live

@@ -2,7 +2,7 @@ package server
 
 import (
 	"emperror.dev/errors"
-	"protoxon.com/sls/daemon/system"
+	"github.com/protoxon/sls/daemon/system"
 )
 
 var (

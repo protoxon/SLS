@@ -12,9 +12,9 @@ import (
 
 	. "github.com/franela/goblin"
 
-	"protoxon.com/sls/daemon/internal/ufs"
+	"github.com/protoxon/sls/daemon/internal/ufs"
 
-	"protoxon.com/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/config"
 )
 
 func NewFs() (*Filesystem, *rootFs) {

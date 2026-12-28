@@ -15,8 +15,8 @@ import (
 	"github.com/docker/docker/client"
 	"github.com/docker/docker/pkg/parsers/kernel"
 	"golang.org/x/sys/unix"
-	"protoxon.com/sls/internal/api"
-	"protoxon.com/sls/internal/version"
+	"github.com/protoxon/sls/internal/api"
+	"github.com/protoxon/sls/internal/version"
 )
 
 // DefaultTCPCC returns the default TCP congestion control algorithm on Linux.

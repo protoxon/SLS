@@ -12,8 +12,8 @@ import (
 
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/client"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/daemon/environment"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/environment"
 )
 
 type InstallPhase string

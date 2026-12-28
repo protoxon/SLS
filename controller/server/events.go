@@ -2,8 +2,8 @@ package server
 
 import (
 	"github.com/apex/log"
-	"protoxon.com/sls/controller/system"
-	"protoxon.com/sls/internal/events"
+	"github.com/protoxon/sls/controller/system"
+	"github.com/protoxon/sls/internal/events"
 )
 
 const (

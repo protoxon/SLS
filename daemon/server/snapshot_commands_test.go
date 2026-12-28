@@ -3,8 +3,8 @@ package server
 import (
 	"testing"
 
-	"protoxon.com/sls/daemon/environment"
-	"protoxon.com/sls/internal/api"
+	"github.com/protoxon/sls/daemon/environment"
+	"github.com/protoxon/sls/internal/api"
 )
 
 func TestDeleteRefusesInProgressSnapshot(t *testing.T) {

@@ -8,7 +8,7 @@ import (
 
 	"emperror.dev/errors"
 	"github.com/gin-gonic/gin"
-	"protoxon.com/sls/internal/httperror"
+	"github.com/protoxon/sls/internal/httperror"
 )
 
 var ErrNodeUnavailable = errors.New("node unavailable")

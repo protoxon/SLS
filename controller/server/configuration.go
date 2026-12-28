@@ -6,13 +6,13 @@ import (
 
 	"emperror.dev/errors"
 	"github.com/apex/log"
-	"protoxon.com/sls/controller/blueprint"
-	"protoxon.com/sls/controller/config"
-	"protoxon.com/sls/controller/environment"
-	"protoxon.com/sls/controller/models"
-	"protoxon.com/sls/controller/software"
-	"protoxon.com/sls/internal/api"
-	"protoxon.com/sls/internal/process"
+	"github.com/protoxon/sls/controller/blueprint"
+	"github.com/protoxon/sls/controller/config"
+	"github.com/protoxon/sls/controller/environment"
+	"github.com/protoxon/sls/controller/models"
+	"github.com/protoxon/sls/controller/software"
+	"github.com/protoxon/sls/internal/api"
+	"github.com/protoxon/sls/internal/process"
 )
 
 func requireMinecraftEULA(bp *blueprint.Blueprint, swr *software.Registry, overrides *models.ServerOverrides) error {

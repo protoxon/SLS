@@ -6,7 +6,7 @@ import (
 	"io"
 	"os"
 
-	shared "protoxon.com/sls/internal/system"
+	shared "github.com/protoxon/sls/internal/system"
 )
 
 type AtomicBool = shared.AtomicBool

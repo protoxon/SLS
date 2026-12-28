@@ -8,8 +8,8 @@ import (
 	"github.com/NYTimes/logrotate"
 	"github.com/apex/log"
 	"github.com/apex/log/handlers/multi"
-	"protoxon.com/sls/cli/config"
-	"protoxon.com/sls/cli/log/cli"
+	"github.com/protoxon/sls/cli/config"
+	"github.com/protoxon/sls/cli/log/cli"
 )
 
 // InitLogging configures the global Apex logger.

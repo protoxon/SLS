@@ -3,10 +3,10 @@ package repository
 import (
 	"testing"
 
-	"protoxon.com/sls/controller/config"
-	"protoxon.com/sls/controller/internal/database"
-	"protoxon.com/sls/controller/models"
-	"protoxon.com/sls/controller/software"
+	"github.com/protoxon/sls/controller/config"
+	"github.com/protoxon/sls/controller/internal/database"
+	"github.com/protoxon/sls/controller/models"
+	"github.com/protoxon/sls/controller/software"
 )
 
 // Column updates go through the JSON serializer, so the stored record reads

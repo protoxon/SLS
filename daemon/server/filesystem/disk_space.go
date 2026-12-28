@@ -16,7 +16,7 @@ import (
 	"emperror.dev/errors"
 	"github.com/apex/log"
 
-	"protoxon.com/sls/daemon/internal/ufs"
+	"github.com/protoxon/sls/daemon/internal/ufs"
 )
 
 type SpaceCheckingOpts struct {

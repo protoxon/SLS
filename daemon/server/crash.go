@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/apex/log"
-	"protoxon.com/sls/daemon/environment"
-	"protoxon.com/sls/daemon/remote"
+	"github.com/protoxon/sls/daemon/environment"
+	"github.com/protoxon/sls/daemon/remote"
 )
 
 type CrashHandler struct {

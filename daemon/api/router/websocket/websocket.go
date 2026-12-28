@@ -14,11 +14,11 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
-	"protoxon.com/sls/daemon/api/auth"
-	"protoxon.com/sls/daemon/environment"
-	"protoxon.com/sls/daemon/environment/docker"
-	"protoxon.com/sls/daemon/server"
-	"protoxon.com/sls/daemon/system"
+	"github.com/protoxon/sls/daemon/api/auth"
+	"github.com/protoxon/sls/daemon/environment"
+	"github.com/protoxon/sls/daemon/environment/docker"
+	"github.com/protoxon/sls/daemon/server"
+	"github.com/protoxon/sls/daemon/system"
 )
 
 // websocketLogCount is the number of historical console lines returned for a

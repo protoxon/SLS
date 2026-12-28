@@ -7,15 +7,15 @@ import (
 
 	"github.com/apex/log"
 	"github.com/gin-gonic/gin"
-	"protoxon.com/sls/controller/client"
-	"protoxon.com/sls/controller/environment"
-	"protoxon.com/sls/controller/internal/database"
-	"protoxon.com/sls/controller/models"
-	"protoxon.com/sls/controller/server/repository"
-	"protoxon.com/sls/controller/software"
-	"protoxon.com/sls/controller/system"
-	"protoxon.com/sls/internal/api"
-	"protoxon.com/sls/internal/events"
+	"github.com/protoxon/sls/controller/client"
+	"github.com/protoxon/sls/controller/environment"
+	"github.com/protoxon/sls/controller/internal/database"
+	"github.com/protoxon/sls/controller/models"
+	"github.com/protoxon/sls/controller/server/repository"
+	"github.com/protoxon/sls/controller/software"
+	"github.com/protoxon/sls/controller/system"
+	"github.com/protoxon/sls/internal/api"
+	"github.com/protoxon/sls/internal/events"
 )
 
 // Server represents a managed server instance controlled by SLS.

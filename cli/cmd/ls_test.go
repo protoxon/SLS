@@ -9,9 +9,9 @@ import (
 	"testing"
 
 	"github.com/opencontainers/go-digest"
-	"protoxon.com/sls/cli/config"
-	"protoxon.com/sls/cli/oras/client"
-	"protoxon.com/sls/cli/print"
+	"github.com/protoxon/sls/cli/config"
+	"github.com/protoxon/sls/cli/oras/client"
+	"github.com/protoxon/sls/cli/print"
 )
 
 func testListResult() client.ListResult {

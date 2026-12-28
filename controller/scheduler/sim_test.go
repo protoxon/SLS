@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"protoxon.com/sls/internal/api"
+	"github.com/protoxon/sls/internal/api"
 )
 
 // The simulation places servers onto one node over a simulated day. Each step

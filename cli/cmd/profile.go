@@ -7,8 +7,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"protoxon.com/sls/cli/config"
-	"protoxon.com/sls/cli/print"
+	"github.com/protoxon/sls/cli/config"
+	"github.com/protoxon/sls/cli/print"
 )
 
 var (

@@ -10,7 +10,7 @@ import (
 	"net/http"
 	"net/url"
 
-	"protoxon.com/sls/internal/api"
+	"github.com/protoxon/sls/internal/api"
 )
 
 type Snapshot = api.Snapshot

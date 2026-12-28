@@ -3,7 +3,7 @@ package plugins
 import (
 	"github.com/apex/log"
 	"github.com/gin-gonic/gin"
-	"protoxon.com/sls/controller/blueprint"
+	"github.com/protoxon/sls/controller/blueprint"
 )
 
 // CONTROLLER PLUGIN API

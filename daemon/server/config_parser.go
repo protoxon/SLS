@@ -5,8 +5,8 @@ import (
 	"runtime"
 
 	"github.com/gammazero/workerpool"
-	"protoxon.com/sls/daemon/internal/ufs"
-	"protoxon.com/sls/daemon/parser"
+	"github.com/protoxon/sls/daemon/internal/ufs"
+	"github.com/protoxon/sls/daemon/parser"
 )
 
 // buildServerDataJSON creates a JSON structure containing server information

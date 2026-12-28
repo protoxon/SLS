@@ -11,8 +11,8 @@ import (
 	"oras.land/oras-go/v2/registry/remote/auth"
 	"oras.land/oras-go/v2/registry/remote/credentials"
 	"oras.land/oras-go/v2/registry/remote/retry"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/internal/httpunix"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/internal/httpunix"
 )
 
 // ProbeTimeout is the HTTP deadline for a create-time tag resolve.

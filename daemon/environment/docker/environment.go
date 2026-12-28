@@ -12,10 +12,10 @@ import (
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/client"
 	"golang.org/x/sys/unix"
-	"protoxon.com/sls/daemon/environment"
-	"protoxon.com/sls/daemon/system"
-	"protoxon.com/sls/internal/events"
-	"protoxon.com/sls/internal/process"
+	"github.com/protoxon/sls/daemon/environment"
+	"github.com/protoxon/sls/daemon/system"
+	"github.com/protoxon/sls/internal/events"
+	"github.com/protoxon/sls/internal/process"
 )
 
 type Metadata struct {

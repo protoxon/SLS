@@ -1,6 +1,6 @@
 package system
 
-import shared "protoxon.com/sls/internal/system"
+import shared "github.com/protoxon/sls/internal/system"
 
 type SinkName = shared.SinkName
 

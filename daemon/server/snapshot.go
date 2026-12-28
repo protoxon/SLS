@@ -11,13 +11,13 @@ import (
 	"github.com/apex/log"
 	"github.com/opencontainers/go-digest"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/daemon/environment"
-	"protoxon.com/sls/daemon/oras/client"
-	"protoxon.com/sls/daemon/server/filesystem"
-	"protoxon.com/sls/internal/api"
-	"protoxon.com/sls/internal/snapshot"
-	"protoxon.com/sls/internal/volume"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/environment"
+	"github.com/protoxon/sls/daemon/oras/client"
+	"github.com/protoxon/sls/daemon/server/filesystem"
+	"github.com/protoxon/sls/internal/api"
+	"github.com/protoxon/sls/internal/snapshot"
+	"github.com/protoxon/sls/internal/volume"
 )
 
 // ErrSnapshotCommands is returned when pre or post commands are set and the

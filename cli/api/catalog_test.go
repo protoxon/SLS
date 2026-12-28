@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"protoxon.com/sls/cli/config"
+	"github.com/protoxon/sls/cli/config"
 )
 
 func TestListAndGetSoftware(t *testing.T) {

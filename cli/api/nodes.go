@@ -4,7 +4,7 @@ import (
 	"context"
 	"net/url"
 
-	"protoxon.com/sls/internal/api"
+	"github.com/protoxon/sls/internal/api"
 )
 
 // Node is a daemon registered with Controller.

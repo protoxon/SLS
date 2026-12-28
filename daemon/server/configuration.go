@@ -3,8 +3,8 @@ package server
 import (
 	"sync"
 
-	"protoxon.com/sls/daemon/environment"
-	"protoxon.com/sls/daemon/models"
+	"github.com/protoxon/sls/daemon/environment"
+	"github.com/protoxon/sls/daemon/models"
 )
 
 type ConfigurationMeta struct {

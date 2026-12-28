@@ -10,7 +10,7 @@ import (
 	"github.com/apex/log"
 	"github.com/docker/docker/api/types/network"
 	"github.com/docker/docker/client"
-	"protoxon.com/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/config"
 )
 
 var (

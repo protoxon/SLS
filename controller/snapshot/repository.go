@@ -4,9 +4,9 @@ import (
 	"time"
 
 	"emperror.dev/errors"
-	"protoxon.com/sls/controller/internal/database"
-	"protoxon.com/sls/controller/models"
-	"protoxon.com/sls/internal/api"
+	"github.com/protoxon/sls/controller/internal/database"
+	"github.com/protoxon/sls/controller/models"
+	"github.com/protoxon/sls/internal/api"
 )
 
 const createTimeout = 30 * time.Minute

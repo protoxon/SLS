@@ -82,19 +82,19 @@ func Relay() string {
 }
 
 func skipFrame(fn string) bool {
-	// The splitter sits under protoxon.com/sls/run, so its own frames would
+	// The splitter sits under github.com/protoxon/sls/run, so its own frames would
 	// otherwise be labeled as run. The caller's frame is above these.
-	return strings.Contains(fn, "protoxon.com/sls/run/logsplit.stamp") ||
-		strings.Contains(fn, "protoxon.com/sls/run/logsplit.(*Handler).HandleLog")
+	return strings.Contains(fn, "github.com/protoxon/sls/run/logsplit.stamp") ||
+		strings.Contains(fn, "github.com/protoxon/sls/run/logsplit.(*Handler).HandleLog")
 }
 
 func componentOf(fn string) string {
 	switch {
-	case strings.Contains(fn, "protoxon.com/sls/controller"):
+	case strings.Contains(fn, "github.com/protoxon/sls/controller"):
 		return Controller
-	case strings.Contains(fn, "protoxon.com/sls/daemon"):
+	case strings.Contains(fn, "github.com/protoxon/sls/daemon"):
 		return Daemon
-	case strings.Contains(fn, "protoxon.com/sls/run"):
+	case strings.Contains(fn, "github.com/protoxon/sls/run"):
 		return Run
 	default:
 		return ""

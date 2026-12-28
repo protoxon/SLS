@@ -8,11 +8,11 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"protoxon.com/sls/controller/client"
-	"protoxon.com/sls/controller/models"
-	"protoxon.com/sls/controller/node"
-	"protoxon.com/sls/controller/node/allocator"
-	"protoxon.com/sls/controller/scheduler"
+	"github.com/protoxon/sls/controller/client"
+	"github.com/protoxon/sls/controller/models"
+	"github.com/protoxon/sls/controller/node"
+	"github.com/protoxon/sls/controller/node/allocator"
+	"github.com/protoxon/sls/controller/scheduler"
 )
 
 func portNode(t *testing.T, id, ports string) *node.Node {

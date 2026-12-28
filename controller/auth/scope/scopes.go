@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"protoxon.com/sls/internal/api"
+	"github.com/protoxon/sls/internal/api"
 )
 
 const (

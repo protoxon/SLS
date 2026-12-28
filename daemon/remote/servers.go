@@ -7,8 +7,8 @@ import (
 	"sync"
 
 	"golang.org/x/sync/errgroup"
-	"protoxon.com/sls/daemon/models"
-	"protoxon.com/sls/internal/api"
+	"github.com/protoxon/sls/daemon/models"
+	"github.com/protoxon/sls/internal/api"
 )
 
 const (

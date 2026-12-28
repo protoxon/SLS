@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"protoxon.com/sls/cli/api"
-	"protoxon.com/sls/cli/oras/client"
-	"protoxon.com/sls/cli/print"
+	"github.com/protoxon/sls/cli/api"
+	"github.com/protoxon/sls/cli/oras/client"
+	"github.com/protoxon/sls/cli/print"
 )
 
 func serverTable(servers []api.Server) print.Table {

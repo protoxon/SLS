@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"protoxon.com/sls/controller/environment"
-	"protoxon.com/sls/controller/software"
+	"github.com/protoxon/sls/controller/environment"
+	"github.com/protoxon/sls/controller/software"
 )
 
 func TestResolveMixinExtendsAndBlueprintIncludes(t *testing.T) {

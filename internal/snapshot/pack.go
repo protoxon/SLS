@@ -8,7 +8,7 @@ import (
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 	oras "oras.land/oras-go/v2"
 	"oras.land/oras-go/v2/content"
-	"protoxon.com/sls/internal/volume"
+	"github.com/protoxon/sls/internal/volume"
 )
 
 // Pack packs each target directory of regular files and writes a snapshot

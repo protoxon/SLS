@@ -8,7 +8,7 @@ import (
 	"emperror.dev/errors"
 	"github.com/gbrlsnchs/jwt/v3"
 	"github.com/google/uuid"
-	"protoxon.com/sls/daemon/server"
+	"github.com/protoxon/sls/daemon/server"
 )
 
 const (

@@ -1,6 +1,6 @@
 package models
 
-import "protoxon.com/sls/internal/api"
+import "github.com/protoxon/sls/internal/api"
 
 type NodeData = api.NodeData
 type NodeRegistration = api.NodeRegistration

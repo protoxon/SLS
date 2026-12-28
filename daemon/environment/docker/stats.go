@@ -9,8 +9,8 @@ import (
 
 	"emperror.dev/errors"
 	"github.com/docker/docker/api/types/container"
-	"protoxon.com/sls/daemon/environment"
-	"protoxon.com/sls/internal/stats"
+	"github.com/protoxon/sls/daemon/environment"
+	"github.com/protoxon/sls/internal/stats"
 )
 
 // Uptime returns the current uptime of the container in milliseconds. If the

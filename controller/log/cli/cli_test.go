@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	"github.com/apex/log"
-	"protoxon.com/sls/internal/logcomponent"
-	"protoxon.com/sls/run/logsplit"
+	"github.com/protoxon/sls/internal/logcomponent"
+	"github.com/protoxon/sls/run/logsplit"
 )
 
 func TestLabelOffLeavesPluginLineUnchanged(t *testing.T) {

@@ -9,7 +9,7 @@ import (
 
 	"github.com/opencontainers/go-digest"
 	"oras.land/oras-go/v2/content/memory"
-	"protoxon.com/sls/internal/volume"
+	"github.com/protoxon/sls/internal/volume"
 )
 
 func materializeText(t *testing.T, st *Store, body string) (digest.Digest, string) {

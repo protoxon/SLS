@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"oras.land/oras-go/v2/content/memory"
-	"protoxon.com/sls/internal/volume"
+	"github.com/protoxon/sls/internal/volume"
 )
 
 func TestPackAndMaterializeRoundTrip(t *testing.T) {

@@ -1,6 +1,6 @@
 package main
 
-import "protoxon.com/sls/cli/cmd"
+import "github.com/protoxon/sls/cli/cmd"
 
 func main() {
 

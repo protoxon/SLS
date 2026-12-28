@@ -35,10 +35,10 @@ func TestComponentOf(t *testing.T) {
 		fn   string
 		want string
 	}{
-		{"protoxon.com/sls/controller/api.(*Api).Listen", Controller},
-		{"protoxon.com/sls/daemon/server.(*Server).Log", Daemon},
-		{"protoxon.com/sls/run/cmd.run", Run},
-		{"protoxon.com/sls/internal/process.UnmarshalJSON", ""},
+		{"github.com/protoxon/sls/controller/api.(*Api).Listen", Controller},
+		{"github.com/protoxon/sls/daemon/server.(*Server).Log", Daemon},
+		{"github.com/protoxon/sls/run/cmd.run", Run},
+		{"github.com/protoxon/sls/internal/process.UnmarshalJSON", ""},
 		{"github.com/apex/log.(*Entry).Info", ""},
 	}
 	for _, tc := range cases {

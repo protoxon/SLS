@@ -1,8 +1,8 @@
 package blueprint
 
 import (
-	"protoxon.com/sls/controller/environment"
-	"protoxon.com/sls/internal/api"
+	"github.com/protoxon/sls/controller/environment"
+	"github.com/protoxon/sls/internal/api"
 )
 
 // Blueprint is a complete, portable specification describing how to

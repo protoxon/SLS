@@ -15,7 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/mitchellh/colorstring"
 	"gopkg.in/yaml.v3"
-	"protoxon.com/sls/internal/configenv"
+	"github.com/protoxon/sls/internal/configenv"
 )
 
 var Path = "/etc/sls/controller/config.yml"
@@ -601,11 +601,7 @@ func installDefaultSoftware(softwareDir string) error {
 	if softwareDir == "" || softwareDir == "." {
 		return nil
 	}
-	if err := os.MkdirAll(softwareDir, 0o700); err != nil {
-		return err
-	}
-	syncDefaultSoftwareYAMLs(softwareDir)
-	return nil
+	return os.MkdirAll(softwareDir, 0o700)
 }
 
 // Get returns the global configuration instance.

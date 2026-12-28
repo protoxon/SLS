@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"protoxon.com/sls/cli/api"
+	"github.com/protoxon/sls/cli/api"
 )
 
 func TestSnapshotTableTag(t *testing.T) {

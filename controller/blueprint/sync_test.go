@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	githttp "github.com/go-git/go-git/v5/plumbing/transport/http"
-	"protoxon.com/sls/controller/config"
+	"github.com/protoxon/sls/controller/config"
 )
 
 func TestSyncGitSource(t *testing.T) {

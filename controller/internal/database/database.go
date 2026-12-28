@@ -7,9 +7,9 @@ import (
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
-	"protoxon.com/sls/controller/config"
-	"protoxon.com/sls/controller/models"
-	"protoxon.com/sls/controller/system"
+	"github.com/protoxon/sls/controller/config"
+	"github.com/protoxon/sls/controller/models"
+	"github.com/protoxon/sls/controller/system"
 )
 
 var (

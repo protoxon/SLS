@@ -10,12 +10,12 @@ import (
 	"emperror.dev/errors"
 	"github.com/opencontainers/go-digest"
 	"oras.land/oras-go/v2/content/memory"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/daemon/models"
-	"protoxon.com/sls/daemon/oras/store"
-	"protoxon.com/sls/daemon/server/filesystem"
-	"protoxon.com/sls/daemon/system"
-	"protoxon.com/sls/internal/volume"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/models"
+	"github.com/protoxon/sls/daemon/oras/store"
+	"github.com/protoxon/sls/daemon/server/filesystem"
+	"github.com/protoxon/sls/daemon/system"
+	"github.com/protoxon/sls/internal/volume"
 )
 
 func TestResolveVolumeDirSubpath(t *testing.T) {

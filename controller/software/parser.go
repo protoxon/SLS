@@ -8,8 +8,8 @@ import (
 	"emperror.dev/errors"
 	"github.com/apex/log"
 	"gopkg.in/yaml.v3"
-	"protoxon.com/sls/controller/environment"
-	"protoxon.com/sls/internal/api"
+	"github.com/protoxon/sls/controller/environment"
+	"github.com/protoxon/sls/internal/api"
 )
 
 // LoadError is one software file the loader skipped. ID is empty when the
@@ -26,64 +26,9 @@ type LoadResult struct {
 // finds all .yaml/.yml files, and loads them into Software structs.
 // It validates that no two software share the same ID.
 // Files that fail to parse or duplicate an ID are skipped and recorded on LoadResult.Errors.
+// Official software embedded in Controller is not included; use LoadSoftware for that.
 func LoadAllSoftware(softwareRoot string) (*LoadResult, error) {
-	result := &LoadResult{
-		Software: make([]*Software, 0),
-		Errors:   []LoadError{},
-	}
-	seenIDs := make(map[string]struct{}) // tracks loaded software IDs
-
-	err := filepath.Walk(softwareRoot, func(path string, info os.FileInfo, err error) error {
-		if err != nil {
-			return nil
-		}
-
-		// Skip directories
-		if info.IsDir() {
-			return nil
-		}
-
-		// Only process .yaml / .yml files
-		ext := strings.ToLower(filepath.Ext(info.Name()))
-		if ext != ".yaml" && ext != ".yml" {
-			return nil
-		}
-
-		rel := relativeLoadPath(softwareRoot, path)
-
-		// Load the software file
-		s, loadErr := load(path)
-		if loadErr != nil {
-			log.WithField("file", path).Warnf("Failed to load software: %v", loadErr)
-			result.Errors = append(result.Errors, LoadError{
-				Kind:  "software",
-				Path:  rel,
-				Error: loadErr.Error(),
-			})
-			return nil
-		}
-
-		// Check for duplicate ID
-		if _, exists := seenIDs[s.Id]; exists {
-			log.WithField("id", s.Id).
-				WithField("file", path).
-				Errorf("Software validation failed: software with ID '%s' already exists", s.Id)
-			result.Errors = append(result.Errors, LoadError{
-				Kind:  "software",
-				ID:    s.Id,
-				Path:  rel,
-				Error: "software with ID '" + s.Id + "' already exists",
-			})
-			return nil // skip duplicate
-		}
-
-		// Mark ID as seen and append software
-		seenIDs[s.Id] = struct{}{}
-		result.Software = append(result.Software, s)
-
-		return nil
-	})
-
+	result, err := loadDiskSoftware(softwareRoot, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -116,16 +61,14 @@ func load(path string) (*Software, error) {
 	if err != nil {
 		return nil, err
 	}
+	return parseSoftwareYAML(data)
+}
 
+func parseSoftwareYAML(data []byte) (*Software, error) {
 	var cfg config
 	if err := yaml.Unmarshal(data, &cfg); err != nil {
 		return nil, err
 	}
-
-	if err := maybeRefreshSoftwareFromURL(path, &data, &cfg); err != nil {
-		log.WithField("file", path).WithError(err).Warn("software remote update failed")
-	}
-
 	return &cfg.Software, nil
 }
 
@@ -167,7 +110,6 @@ func (s *Software) UnmarshalYAML(unmarshal func(interface{}) error) error {
 		InstallScript *InstallationScript   `yaml:"install-script"`
 		Limits        *environment.Limits   `yaml:"limits,omitempty"`
 		Configs       map[string]ConfigFile `yaml:"configs,omitempty" json:"configs,omitempty"`
-		Update        *SoftwareUpdate       `yaml:"update,omitempty"`
 		MinecraftEULA bool                  `yaml:"minecraft-eula,omitempty"`
 	}
 	if err := unmarshal(&tmp); err != nil {
@@ -204,7 +146,6 @@ func (s *Software) UnmarshalYAML(unmarshal func(interface{}) error) error {
 	s.OnlineSignal = tmp.OnlineSignal
 	s.Limits = tmp.Limits
 	s.Configs = tmp.Configs
-	s.Update = tmp.Update
 	s.MinecraftEULA = tmp.MinecraftEULA
 
 	// If install-script is provided, validate it

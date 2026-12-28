@@ -6,7 +6,7 @@ import (
 	"syscall"
 	"testing"
 
-	"protoxon.com/sls/internal/volume"
+	"github.com/protoxon/sls/internal/volume"
 )
 
 func TestApplySpecialChownsToOwner(t *testing.T) {

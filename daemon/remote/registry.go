@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"emperror.dev/errors"
-	"protoxon.com/sls/daemon/models"
-	orasclient "protoxon.com/sls/daemon/oras/client"
+	"github.com/protoxon/sls/daemon/models"
+	orasclient "github.com/protoxon/sls/daemon/oras/client"
 )
 
 // GetRegistry fetches the Controller pull-credential snapshot.

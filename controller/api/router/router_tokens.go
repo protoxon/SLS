@@ -7,11 +7,11 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/grokify/coreforge/identity/apikey"
-	"protoxon.com/sls/controller/api/router/middleware"
-	"protoxon.com/sls/controller/auth"
-	"protoxon.com/sls/controller/auth/scope"
-	"protoxon.com/sls/internal/api"
-	"protoxon.com/sls/internal/httperror"
+	"github.com/protoxon/sls/controller/api/router/middleware"
+	"github.com/protoxon/sls/controller/auth"
+	"github.com/protoxon/sls/controller/auth/scope"
+	"github.com/protoxon/sls/internal/api"
+	"github.com/protoxon/sls/internal/httperror"
 )
 
 type createTokenRequest = api.CreateTokenRequest

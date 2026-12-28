@@ -1,6 +1,6 @@
 package node
 
-import "protoxon.com/sls/internal/snapshot"
+import "github.com/protoxon/sls/internal/snapshot"
 
 // SnapshotIDs returns the snapshot ids this node has reported.
 func (n *Node) SnapshotIDs() map[string]struct{} {

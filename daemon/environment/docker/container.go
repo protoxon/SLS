@@ -17,9 +17,9 @@ import (
 	"github.com/docker/docker/api/types/mount"
 	"github.com/docker/docker/api/types/network"
 	"github.com/docker/docker/client"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/daemon/environment"
-	"protoxon.com/sls/daemon/system"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/environment"
+	"github.com/protoxon/sls/daemon/system"
 )
 
 var ErrNotAttached = errors.Sentinel("not attached to instance")

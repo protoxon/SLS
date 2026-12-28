@@ -5,7 +5,7 @@ import (
 
 	"emperror.dev/errors"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
-	"protoxon.com/sls/internal/volume"
+	"github.com/protoxon/sls/internal/volume"
 )
 
 func Push(ctx context.Context, reference, path string) (ocispec.Descriptor, error) {

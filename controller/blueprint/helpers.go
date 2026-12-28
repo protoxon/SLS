@@ -3,7 +3,7 @@ package blueprint
 import (
 	"maps"
 
-	"protoxon.com/sls/controller/environment"
+	"github.com/protoxon/sls/controller/environment"
 )
 
 // MergeState merges the provided environment variables into the base state's

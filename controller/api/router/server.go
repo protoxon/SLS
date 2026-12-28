@@ -11,8 +11,8 @@ import (
 	"emperror.dev/errors"
 	"github.com/apex/log"
 	"github.com/gin-gonic/gin"
-	"protoxon.com/sls/controller/api/router/middleware"
-	ociregistry "protoxon.com/sls/controller/registry"
+	"github.com/protoxon/sls/controller/api/router/middleware"
+	ociregistry "github.com/protoxon/sls/controller/registry"
 )
 
 type Router struct {

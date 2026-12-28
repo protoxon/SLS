@@ -16,9 +16,9 @@ import (
 	"golang.org/x/sys/unix"
 	"gopkg.in/ini.v1"
 	"gopkg.in/yaml.v3"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/daemon/internal/ufs"
-	"protoxon.com/sls/internal/process"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/internal/ufs"
+	"github.com/protoxon/sls/internal/process"
 )
 
 // The file parsing options that are available for a server configuration file.

@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/apex/log"
-	"protoxon.com/sls/internal/logcomponent"
+	"github.com/protoxon/sls/internal/logcomponent"
 )
 
 func TestExplicitComponentWins(t *testing.T) {

@@ -3,8 +3,8 @@ package server
 import (
 	"testing"
 
-	"protoxon.com/sls/daemon/remote"
-	"protoxon.com/sls/internal/process"
+	"github.com/protoxon/sls/daemon/remote"
+	"github.com/protoxon/sls/internal/process"
 )
 
 func TestWarmupDefaults(t *testing.T) {

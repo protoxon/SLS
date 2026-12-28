@@ -17,9 +17,9 @@ import (
 	"github.com/apex/log"
 	"github.com/gabriel-vasile/mimetype"
 	ignore "github.com/sabhiram/go-gitignore"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/daemon/environment"
-	"protoxon.com/sls/daemon/internal/ufs"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/environment"
+	"github.com/protoxon/sls/daemon/internal/ufs"
 )
 
 type Filesystem struct {

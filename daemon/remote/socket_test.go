@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/internal/httpunix"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/internal/httpunix"
 )
 
 func TestNewFromConfigDialsRemoteSocket(t *testing.T) {

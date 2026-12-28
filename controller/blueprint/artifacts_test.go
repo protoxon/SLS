@@ -3,7 +3,7 @@ package blueprint
 import (
 	"testing"
 
-	"protoxon.com/sls/controller/software"
+	"github.com/protoxon/sls/controller/software"
 )
 
 func TestArtifactRefsIncludesMixinVolumes(t *testing.T) {

@@ -8,8 +8,8 @@ import (
 	"github.com/NYTimes/logrotate"
 	"github.com/apex/log"
 	"github.com/apex/log/handlers/multi"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/daemon/log/cli"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/log/cli"
 )
 
 // LogPath is the rotating daemon log file for the loaded configuration.

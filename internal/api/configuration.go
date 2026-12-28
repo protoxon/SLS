@@ -1,6 +1,6 @@
 package api
 
-import "protoxon.com/sls/internal/process"
+import "github.com/protoxon/sls/internal/process"
 
 // ServerConfiguration is the resolved runtime configuration Controller stores
 // and the daemon runs. Controller is the source of truth: a daemon that loses

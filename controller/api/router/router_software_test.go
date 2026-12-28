@@ -8,9 +8,9 @@ import (
 
 	"github.com/apex/log"
 	"github.com/gin-gonic/gin"
-	"protoxon.com/sls/controller/api/router/middleware"
-	"protoxon.com/sls/controller/config"
-	"protoxon.com/sls/controller/software"
+	"github.com/protoxon/sls/controller/api/router/middleware"
+	"github.com/protoxon/sls/controller/config"
+	"github.com/protoxon/sls/controller/software"
 )
 
 func TestGetAllSoftwareAndOne(t *testing.T) {

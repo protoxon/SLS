@@ -18,8 +18,8 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/transport"
 	"github.com/go-git/go-git/v5/plumbing/transport/http"
 	gitssh "github.com/go-git/go-git/v5/plumbing/transport/ssh"
-	"protoxon.com/sls/controller/config"
-	"protoxon.com/sls/controller/software"
+	"github.com/protoxon/sls/controller/config"
+	"github.com/protoxon/sls/controller/software"
 )
 
 const sourcesCacheDir = ".sources"

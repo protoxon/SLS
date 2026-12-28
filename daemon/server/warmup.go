@@ -16,9 +16,9 @@ import (
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/mount"
 	"github.com/docker/docker/client"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/daemon/remote"
-	"protoxon.com/sls/daemon/system"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/remote"
+	"github.com/protoxon/sls/daemon/system"
 )
 
 const (

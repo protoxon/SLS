@@ -12,14 +12,14 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/grokify/coreforge/identity/apikey"
-	"protoxon.com/sls/controller/auth"
-	"protoxon.com/sls/controller/auth/scope"
-	"protoxon.com/sls/controller/blueprint"
-	"protoxon.com/sls/controller/config"
-	"protoxon.com/sls/controller/node"
-	"protoxon.com/sls/controller/server"
-	"protoxon.com/sls/controller/software"
-	"protoxon.com/sls/internal/httperror"
+	"github.com/protoxon/sls/controller/auth"
+	"github.com/protoxon/sls/controller/auth/scope"
+	"github.com/protoxon/sls/controller/blueprint"
+	"github.com/protoxon/sls/controller/config"
+	"github.com/protoxon/sls/controller/node"
+	"github.com/protoxon/sls/controller/server"
+	"github.com/protoxon/sls/controller/software"
+	"github.com/protoxon/sls/internal/httperror"
 )
 
 // AttachRequestID attaches a unique ID to the incoming HTTP request so that any

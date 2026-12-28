@@ -4,8 +4,8 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"protoxon.com/sls/daemon/system"
-	"protoxon.com/sls/internal/stats"
+	"github.com/protoxon/sls/daemon/system"
+	"github.com/protoxon/sls/internal/stats"
 )
 
 // ResourceUsage defines the current resource usage for a given server instance. If a server is offline you

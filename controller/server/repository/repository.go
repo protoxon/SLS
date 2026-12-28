@@ -2,8 +2,8 @@ package repository
 
 import (
 	"emperror.dev/errors"
-	"protoxon.com/sls/controller/internal/database"
-	"protoxon.com/sls/controller/models"
+	"github.com/protoxon/sls/controller/internal/database"
+	"github.com/protoxon/sls/controller/models"
 )
 
 func StoreServer(server *models.ServerRecord) error {

@@ -3,11 +3,11 @@ package models
 import (
 	"errors"
 
-	"protoxon.com/sls/controller/environment"
-	"protoxon.com/sls/controller/software"
-	"protoxon.com/sls/controller/system"
-	"protoxon.com/sls/internal/api"
-	"protoxon.com/sls/internal/stats"
+	"github.com/protoxon/sls/controller/environment"
+	"github.com/protoxon/sls/controller/software"
+	"github.com/protoxon/sls/controller/system"
+	"github.com/protoxon/sls/internal/api"
+	"github.com/protoxon/sls/internal/stats"
 )
 
 type ServerData = api.ServerData

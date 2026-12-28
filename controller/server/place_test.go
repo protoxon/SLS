@@ -10,16 +10,16 @@ import (
 	"testing"
 	"time"
 
-	"protoxon.com/sls/controller/blueprint"
-	"protoxon.com/sls/controller/client"
-	"protoxon.com/sls/controller/config"
-	"protoxon.com/sls/controller/environment"
-	"protoxon.com/sls/controller/internal/database"
-	"protoxon.com/sls/controller/models"
-	"protoxon.com/sls/controller/node"
-	"protoxon.com/sls/controller/node/allocator"
-	"protoxon.com/sls/controller/software"
-	"protoxon.com/sls/internal/api"
+	"github.com/protoxon/sls/controller/blueprint"
+	"github.com/protoxon/sls/controller/client"
+	"github.com/protoxon/sls/controller/config"
+	"github.com/protoxon/sls/controller/environment"
+	"github.com/protoxon/sls/controller/internal/database"
+	"github.com/protoxon/sls/controller/models"
+	"github.com/protoxon/sls/controller/node"
+	"github.com/protoxon/sls/controller/node/allocator"
+	"github.com/protoxon/sls/controller/software"
+	"github.com/protoxon/sls/internal/api"
 )
 
 func schedulableNode(t *testing.T, id string) *node.Node {

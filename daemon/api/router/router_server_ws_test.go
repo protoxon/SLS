@@ -9,13 +9,13 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
-	"protoxon.com/sls/daemon/api/auth"
-	dws "protoxon.com/sls/daemon/api/router/websocket"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/daemon/environment"
-	"protoxon.com/sls/daemon/server"
-	"protoxon.com/sls/daemon/system"
-	"protoxon.com/sls/internal/events"
+	"github.com/protoxon/sls/daemon/api/auth"
+	dws "github.com/protoxon/sls/daemon/api/router/websocket"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/environment"
+	"github.com/protoxon/sls/daemon/server"
+	"github.com/protoxon/sls/daemon/system"
+	"github.com/protoxon/sls/internal/events"
 )
 
 func TestServerWebsocketDoesNotReserveSlotBeforeAuth(t *testing.T) {

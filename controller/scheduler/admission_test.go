@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"protoxon.com/sls/internal/api"
+	"github.com/protoxon/sls/internal/api"
 )
 
 // Schedulable RAM is RAM minus the host reserve, max(8%, 1 GiB):

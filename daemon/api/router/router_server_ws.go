@@ -12,9 +12,9 @@ import (
 	"github.com/gin-gonic/gin"
 	ws "github.com/gorilla/websocket"
 	"golang.org/x/time/rate"
-	"protoxon.com/sls/daemon/api/router/middleware"
-	"protoxon.com/sls/daemon/api/router/websocket"
-	"protoxon.com/sls/daemon/server"
+	"github.com/protoxon/sls/daemon/api/router/middleware"
+	"github.com/protoxon/sls/daemon/api/router/websocket"
+	"github.com/protoxon/sls/daemon/server"
 )
 
 const websocketSlotLimit = 30

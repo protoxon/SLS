@@ -4,7 +4,7 @@ import (
 	"math"
 	"time"
 
-	"protoxon.com/sls/internal/api"
+	"github.com/protoxon/sls/internal/api"
 )
 
 type accounted struct {

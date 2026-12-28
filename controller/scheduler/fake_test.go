@@ -5,7 +5,7 @@ import (
 	"math"
 	"time"
 
-	"protoxon.com/sls/internal/api"
+	"github.com/protoxon/sls/internal/api"
 )
 
 // Observed running times for residents. young has just become running, so

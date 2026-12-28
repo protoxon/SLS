@@ -3,7 +3,7 @@ package message
 import (
 	"testing"
 
-	"protoxon.com/sls/internal/version"
+	"github.com/protoxon/sls/internal/version"
 )
 
 func TestVersionLabel(t *testing.T) {

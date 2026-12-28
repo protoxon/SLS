@@ -3,7 +3,7 @@ package server
 import (
 	"testing"
 
-	"protoxon.com/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/config"
 )
 
 func TestGetEnvironmentVariablesIncludesServerPort(t *testing.T) {

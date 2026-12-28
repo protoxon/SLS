@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"github.com/spf13/cobra"
-	"protoxon.com/sls/cli/oras/client"
-	"protoxon.com/sls/cli/progress"
+	"github.com/protoxon/sls/cli/oras/client"
+	"github.com/protoxon/sls/cli/progress"
 )
 
 var pullDelete bool

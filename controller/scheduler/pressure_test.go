@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"protoxon.com/sls/internal/api"
+	"github.com/protoxon/sls/internal/api"
 )
 
 // A download can hold IO full well above the old cap. Free disk still decides.

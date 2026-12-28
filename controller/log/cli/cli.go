@@ -13,7 +13,7 @@ import (
 	"github.com/apex/log/handlers/cli"
 	color2 "github.com/fatih/color"
 	"github.com/mattn/go-colorable"
-	"protoxon.com/sls/internal/logcomponent"
+	"github.com/protoxon/sls/internal/logcomponent"
 )
 
 var (

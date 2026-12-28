@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 
 	"github.com/spf13/cobra"
-	"protoxon.com/sls/cli/api"
-	"protoxon.com/sls/cli/print"
+	"github.com/protoxon/sls/cli/api"
+	"github.com/protoxon/sls/cli/print"
 )
 
 func newBlueprintCommand() *cobra.Command {

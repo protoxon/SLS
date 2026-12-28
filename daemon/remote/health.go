@@ -10,14 +10,14 @@ import (
 
 	"emperror.dev/errors"
 	"github.com/apex/log"
-	"protoxon.com/sls/daemon/api/auth"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/daemon/models"
-	"protoxon.com/sls/daemon/oras/store"
-	"protoxon.com/sls/daemon/system"
-	"protoxon.com/sls/internal/api"
-	"protoxon.com/sls/internal/snapshot"
-	"protoxon.com/sls/internal/version"
+	"github.com/protoxon/sls/daemon/api/auth"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/models"
+	"github.com/protoxon/sls/daemon/oras/store"
+	"github.com/protoxon/sls/daemon/system"
+	"github.com/protoxon/sls/internal/api"
+	"github.com/protoxon/sls/internal/snapshot"
+	"github.com/protoxon/sls/internal/version"
 )
 
 const heartbeatInterval = 10 * time.Second

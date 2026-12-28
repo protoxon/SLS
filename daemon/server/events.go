@@ -1,8 +1,8 @@
 package server
 
 import (
-	"protoxon.com/sls/daemon/system"
-	"protoxon.com/sls/internal/events"
+	"github.com/protoxon/sls/daemon/system"
+	"github.com/protoxon/sls/internal/events"
 )
 
 // Defines all the possible output events for a server.

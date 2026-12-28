@@ -4,8 +4,8 @@ import (
 	"context"
 	"net/http"
 
-	"protoxon.com/sls/controller/models"
-	"protoxon.com/sls/internal/api"
+	"github.com/protoxon/sls/controller/models"
+	"github.com/protoxon/sls/internal/api"
 )
 
 type NodeClient interface {

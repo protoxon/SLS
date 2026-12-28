@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/url"
 
-	"protoxon.com/sls/internal/api"
+	"github.com/protoxon/sls/internal/api"
 )
 
 type Server = api.ServerData

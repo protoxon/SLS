@@ -1,6 +1,6 @@
 package server
 
-import "protoxon.com/sls/internal/process"
+import "github.com/protoxon/sls/internal/process"
 
 // Status is the server power state string
 // (environment.ProcessOfflineState, ProcessStartingState, etc.).

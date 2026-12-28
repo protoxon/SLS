@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"protoxon.com/sls/controller/environment"
-	"protoxon.com/sls/controller/models"
-	"protoxon.com/sls/internal/api"
-	"protoxon.com/sls/internal/process"
+	"github.com/protoxon/sls/controller/environment"
+	"github.com/protoxon/sls/controller/models"
+	"github.com/protoxon/sls/internal/api"
+	"github.com/protoxon/sls/internal/process"
 )
 
 func TestServerConfigurationJSONRoundTrip(t *testing.T) {

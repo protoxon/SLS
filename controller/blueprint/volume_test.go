@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"gopkg.in/yaml.v3"
-	"protoxon.com/sls/controller/config"
+	"github.com/protoxon/sls/controller/config"
 )
 
 func TestArtifactName(t *testing.T) {

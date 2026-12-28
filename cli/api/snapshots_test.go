@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"protoxon.com/sls/cli/config"
+	"github.com/protoxon/sls/cli/config"
 )
 
 func TestSnapshotListGetDelete(t *testing.T) {

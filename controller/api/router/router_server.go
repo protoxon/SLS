@@ -5,10 +5,10 @@ import (
 	"strconv"
 
 	"github.com/gin-gonic/gin"
-	"protoxon.com/sls/controller/api/router/middleware"
-	"protoxon.com/sls/controller/client"
-	"protoxon.com/sls/controller/models"
-	"protoxon.com/sls/internal/httperror"
+	"github.com/protoxon/sls/controller/api/router/middleware"
+	"github.com/protoxon/sls/controller/client"
+	"github.com/protoxon/sls/controller/models"
+	"github.com/protoxon/sls/internal/httperror"
 )
 
 func postServerPower(c *gin.Context) {

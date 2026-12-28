@@ -6,8 +6,8 @@ import (
 
 	"emperror.dev/errors"
 	"gorm.io/gorm"
-	"protoxon.com/sls/controller/internal/database"
-	"protoxon.com/sls/controller/models"
+	"github.com/protoxon/sls/controller/internal/database"
+	"github.com/protoxon/sls/controller/models"
 )
 
 // ErrNotFound is returned when an id or tag matches nothing.

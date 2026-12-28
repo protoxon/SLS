@@ -9,8 +9,8 @@ import (
 
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 	"github.com/spf13/cobra"
-	"protoxon.com/sls/cli/oras/client"
-	"protoxon.com/sls/internal/volume"
+	"github.com/protoxon/sls/cli/oras/client"
+	"github.com/protoxon/sls/internal/volume"
 )
 
 var inspectJSON bool

@@ -12,11 +12,11 @@ import (
 
 	"emperror.dev/errors"
 	"github.com/apex/log"
-	"protoxon.com/sls/controller/api/router"
-	"protoxon.com/sls/controller/api/router/middleware"
-	"protoxon.com/sls/controller/config"
-	"protoxon.com/sls/controller/system"
-	"protoxon.com/sls/internal/httpunix"
+	"github.com/protoxon/sls/controller/api/router"
+	"github.com/protoxon/sls/controller/api/router/middleware"
+	"github.com/protoxon/sls/controller/config"
+	"github.com/protoxon/sls/controller/system"
+	"github.com/protoxon/sls/internal/httpunix"
 )
 
 type Server interface {

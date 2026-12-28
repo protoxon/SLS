@@ -8,8 +8,8 @@ import (
 	"github.com/NYTimes/logrotate"
 	"github.com/apex/log"
 	"github.com/apex/log/handlers/multi"
-	"protoxon.com/sls/controller/config"
-	"protoxon.com/sls/controller/log/cli"
+	"github.com/protoxon/sls/controller/config"
+	"github.com/protoxon/sls/controller/log/cli"
 )
 
 // LogPath is the rotating controller log file for the loaded configuration.

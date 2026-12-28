@@ -8,8 +8,8 @@ import (
 	"emperror.dev/errors"
 	"github.com/apex/log"
 	"gopkg.in/yaml.v3"
-	"protoxon.com/sls/controller/software"
-	"protoxon.com/sls/internal/api"
+	"github.com/protoxon/sls/controller/software"
+	"github.com/protoxon/sls/internal/api"
 )
 
 type LoadResult struct {

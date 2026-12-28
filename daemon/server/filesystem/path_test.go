@@ -9,7 +9,7 @@ import (
 	"emperror.dev/errors"
 	. "github.com/franela/goblin"
 
-	"protoxon.com/sls/daemon/internal/ufs"
+	"github.com/protoxon/sls/daemon/internal/ufs"
 )
 
 func TestFilesystem_Path(t *testing.T) {

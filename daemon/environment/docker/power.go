@@ -10,8 +10,8 @@ import (
 	"github.com/apex/log"
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/client"
-	"protoxon.com/sls/daemon/environment"
-	"protoxon.com/sls/daemon/remote"
+	"github.com/protoxon/sls/daemon/environment"
+	"github.com/protoxon/sls/daemon/remote"
 )
 
 // OnBeforeStart run before the container starts and get the process

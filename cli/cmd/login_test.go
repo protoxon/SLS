@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"protoxon.com/sls/cli/api"
-	"protoxon.com/sls/cli/config"
+	"github.com/protoxon/sls/cli/api"
+	"github.com/protoxon/sls/cli/config"
 )
 
 func TestLoginCommand(t *testing.T) {

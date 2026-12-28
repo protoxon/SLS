@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"protoxon.com/sls/internal/events"
-	"protoxon.com/sls/internal/process"
+	"github.com/protoxon/sls/internal/events"
+	"github.com/protoxon/sls/internal/process"
 )
 
 const (

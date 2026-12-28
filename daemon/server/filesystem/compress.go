@@ -15,8 +15,8 @@ import (
 	"github.com/klauspost/compress/zip"
 	"github.com/mholt/archives"
 
-	"protoxon.com/sls/daemon/internal/ufs"
-	"protoxon.com/sls/daemon/server/filesystem/archiverext"
+	"github.com/protoxon/sls/daemon/internal/ufs"
+	"github.com/protoxon/sls/daemon/server/filesystem/archiverext"
 )
 
 // CompressFiles compresses all the files matching the given paths in the

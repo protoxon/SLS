@@ -6,9 +6,9 @@ import (
 	"sync"
 
 	"emperror.dev/errors"
-	"protoxon.com/sls/daemon/server"
-	"protoxon.com/sls/daemon/system"
-	"protoxon.com/sls/internal/events"
+	"github.com/protoxon/sls/daemon/server"
+	"github.com/protoxon/sls/daemon/system"
+	"github.com/protoxon/sls/internal/events"
 )
 
 // RegisterListenerEvents subscribes this connection to server console output

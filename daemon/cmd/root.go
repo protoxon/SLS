@@ -9,17 +9,17 @@ import (
 
 	"github.com/apex/log"
 	"github.com/spf13/cobra"
-	"protoxon.com/sls/daemon/api"
-	"protoxon.com/sls/daemon/api/auth"
-	"protoxon.com/sls/daemon/api/router"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/daemon/environment"
-	"protoxon.com/sls/daemon/environment/docker"
-	"protoxon.com/sls/daemon/internal/database"
-	orasclient "protoxon.com/sls/daemon/oras/client"
-	"protoxon.com/sls/daemon/remote"
-	"protoxon.com/sls/daemon/server"
-	"protoxon.com/sls/daemon/system"
+	"github.com/protoxon/sls/daemon/api"
+	"github.com/protoxon/sls/daemon/api/auth"
+	"github.com/protoxon/sls/daemon/api/router"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/environment"
+	"github.com/protoxon/sls/daemon/environment/docker"
+	"github.com/protoxon/sls/daemon/internal/database"
+	orasclient "github.com/protoxon/sls/daemon/oras/client"
+	"github.com/protoxon/sls/daemon/remote"
+	"github.com/protoxon/sls/daemon/server"
+	"github.com/protoxon/sls/daemon/system"
 )
 
 // Running is a daemon that has bound its API and is talking to a controller.

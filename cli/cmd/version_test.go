@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"protoxon.com/sls/internal/version"
+	"github.com/protoxon/sls/internal/version"
 )
 
 func TestVersionPrintsVersionAndAuthors(t *testing.T) {

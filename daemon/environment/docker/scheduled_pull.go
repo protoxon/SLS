@@ -7,8 +7,8 @@ import (
 
 	"github.com/apex/log"
 	"github.com/robfig/cron/v3"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/daemon/environment"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/environment"
 )
 
 var scheduledPullImages sync.Map // map[string]struct{}

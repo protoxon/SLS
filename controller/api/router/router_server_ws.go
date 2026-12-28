@@ -14,12 +14,12 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	ws "github.com/gorilla/websocket"
-	"protoxon.com/sls/controller/api/router/middleware"
-	"protoxon.com/sls/controller/api/router/websocket"
-	"protoxon.com/sls/controller/auth/scope"
-	"protoxon.com/sls/controller/client"
-	"protoxon.com/sls/controller/config"
-	"protoxon.com/sls/internal/httpunix"
+	"github.com/protoxon/sls/controller/api/router/middleware"
+	"github.com/protoxon/sls/controller/api/router/websocket"
+	"github.com/protoxon/sls/controller/auth/scope"
+	"github.com/protoxon/sls/controller/client"
+	"github.com/protoxon/sls/controller/config"
+	"github.com/protoxon/sls/internal/httpunix"
 )
 
 const websocketTokenTTL = 10 * time.Minute

@@ -6,12 +6,12 @@ GIT_DIRTY :=
 endif
 BUILD_DATE := $(shell TZ=UTC0 git show -s --format=%cd --date=format-local:'%Y-%m-%dT%H:%M:%SZ' HEAD 2>/dev/null)
 
-LDFLAGS := -s -w -X protoxon.com/sls/internal/version.GitCommit=$(GIT_COMMIT)$(GIT_DIRTY)
+LDFLAGS := -s -w -X github.com/protoxon/sls/internal/version.GitCommit=$(GIT_COMMIT)$(GIT_DIRTY)
 ifneq ($(BUILD_DATE),)
-LDFLAGS += -X protoxon.com/sls/internal/version.BuildDate=$(BUILD_DATE)
+LDFLAGS += -X github.com/protoxon/sls/internal/version.BuildDate=$(BUILD_DATE)
 endif
 ifneq ($(origin VERSION),undefined)
-LDFLAGS += -X protoxon.com/sls/internal/version.Version=$(VERSION)
+LDFLAGS += -X github.com/protoxon/sls/internal/version.Version=$(VERSION)
 endif
 
 .PHONY: all sls test clean

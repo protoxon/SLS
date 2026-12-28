@@ -7,13 +7,13 @@ import (
 	"emperror.dev/errors"
 	"github.com/apex/log"
 	"github.com/gin-gonic/gin"
-	"protoxon.com/sls/daemon/api/router/middleware"
-	"protoxon.com/sls/daemon/models"
-	"protoxon.com/sls/daemon/oras/store"
-	"protoxon.com/sls/daemon/server"
-	"protoxon.com/sls/daemon/system"
-	"protoxon.com/sls/internal/api"
-	"protoxon.com/sls/internal/httperror"
+	"github.com/protoxon/sls/daemon/api/router/middleware"
+	"github.com/protoxon/sls/daemon/models"
+	"github.com/protoxon/sls/daemon/oras/store"
+	"github.com/protoxon/sls/daemon/server"
+	"github.com/protoxon/sls/daemon/system"
+	"github.com/protoxon/sls/internal/api"
+	"github.com/protoxon/sls/internal/httperror"
 )
 
 func (r *Router) postCreateServer(c *gin.Context) {

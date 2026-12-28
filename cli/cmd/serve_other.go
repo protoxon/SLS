@@ -4,7 +4,7 @@ package cmd
 
 import (
 	"github.com/spf13/cobra"
-	controllercmd "protoxon.com/sls/controller/cmd"
+	controllercmd "github.com/protoxon/sls/controller/cmd"
 )
 
 func init() {

@@ -4,10 +4,6 @@ software:
   id: 'paper'
   name: 'Paper'
 
-  update:
-    enabled: true
-    url: https://github.com/protoxon/SLS/blob/main/software/paper.yml
-
   # Require eula=true in the software directory eula.txt before creating servers.
   minecraft-eula: true
 

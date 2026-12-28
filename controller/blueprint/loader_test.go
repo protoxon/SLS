@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"protoxon.com/sls/controller/software"
+	"github.com/protoxon/sls/controller/software"
 )
 
 func TestLoadAllRecordsSkippedBlueprint(t *testing.T) {

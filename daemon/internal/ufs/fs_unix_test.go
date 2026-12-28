@@ -14,7 +14,7 @@ import (
 	"strconv"
 	"testing"
 
-	"protoxon.com/sls/daemon/internal/ufs"
+	"github.com/protoxon/sls/daemon/internal/ufs"
 )
 
 type testUnixFS struct {

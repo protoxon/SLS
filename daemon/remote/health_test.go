@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"protoxon.com/sls/daemon/oras/store"
+	"github.com/protoxon/sls/daemon/oras/store"
 )
 
 func TestSaveRegisterArtifacts(t *testing.T) {

@@ -3,9 +3,9 @@ package server
 import (
 	"path/filepath"
 
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/daemon/environment"
-	"protoxon.com/sls/daemon/server/filesystem"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/environment"
+	"github.com/protoxon/sls/daemon/server/filesystem"
 )
 
 // Mount To avoid confusion when working with mounts, assume that a server.Mount has not been properly

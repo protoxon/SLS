@@ -3,7 +3,7 @@ package api
 import (
 	"time"
 
-	"protoxon.com/sls/internal/stats"
+	"github.com/protoxon/sls/internal/stats"
 )
 
 // ServerData is the public API representation of a managed server.

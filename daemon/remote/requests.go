@@ -13,9 +13,9 @@ import (
 	"emperror.dev/errors"
 	"github.com/apex/log"
 	"github.com/cenkalti/backoff/v4"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/internal/httperror"
-	"protoxon.com/sls/internal/version"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/internal/httperror"
+	"github.com/protoxon/sls/internal/version"
 )
 
 type Requests interface {

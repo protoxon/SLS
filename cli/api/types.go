@@ -1,6 +1,6 @@
 package api
 
-import "protoxon.com/sls/internal/api"
+import "github.com/protoxon/sls/internal/api"
 
 type ScopeInfo = api.ScopeInfo
 type Auth = api.Auth

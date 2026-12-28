@@ -7,12 +7,12 @@ import (
 	"testing"
 	"time"
 
-	"protoxon.com/sls/daemon/environment"
-	"protoxon.com/sls/daemon/models"
-	"protoxon.com/sls/daemon/oras/store"
-	"protoxon.com/sls/daemon/remote"
-	"protoxon.com/sls/internal/api"
-	"protoxon.com/sls/internal/events"
+	"github.com/protoxon/sls/daemon/environment"
+	"github.com/protoxon/sls/daemon/models"
+	"github.com/protoxon/sls/daemon/oras/store"
+	"github.com/protoxon/sls/daemon/remote"
+	"github.com/protoxon/sls/internal/api"
+	"github.com/protoxon/sls/internal/events"
 )
 
 func TestReportStatesPostsCurrentEnvironmentState(t *testing.T) {

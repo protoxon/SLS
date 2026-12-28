@@ -7,7 +7,7 @@ import (
 	"emperror.dev/errors"
 	"github.com/jotfs/fastcdc-go"
 	"github.com/opencontainers/go-digest"
-	"protoxon.com/sls/internal/volume/compress"
+	"github.com/protoxon/sls/internal/volume/compress"
 )
 
 type compressedPart struct {

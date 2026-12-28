@@ -8,14 +8,14 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
-	"protoxon.com/sls/controller/api/router/middleware"
-	"protoxon.com/sls/controller/client"
-	"protoxon.com/sls/controller/models"
-	"protoxon.com/sls/controller/server"
-	snaps "protoxon.com/sls/controller/snapshot"
-	"protoxon.com/sls/controller/software"
-	"protoxon.com/sls/internal/api"
-	"protoxon.com/sls/internal/httperror"
+	"github.com/protoxon/sls/controller/api/router/middleware"
+	"github.com/protoxon/sls/controller/client"
+	"github.com/protoxon/sls/controller/models"
+	"github.com/protoxon/sls/controller/server"
+	snaps "github.com/protoxon/sls/controller/snapshot"
+	"github.com/protoxon/sls/controller/software"
+	"github.com/protoxon/sls/internal/api"
+	"github.com/protoxon/sls/internal/httperror"
 )
 
 func (r *Router) postCreateServer(c *gin.Context) {

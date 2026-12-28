@@ -7,9 +7,9 @@ import (
 
 	apexlog "github.com/apex/log"
 	"github.com/spf13/cobra"
-	"protoxon.com/sls/controller/config"
-	protolog "protoxon.com/sls/controller/log"
-	"protoxon.com/sls/internal/message"
+	"github.com/protoxon/sls/controller/config"
+	protolog "github.com/protoxon/sls/controller/log"
+	"github.com/protoxon/sls/internal/message"
 )
 
 var (

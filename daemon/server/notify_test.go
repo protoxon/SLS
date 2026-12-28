@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"protoxon.com/sls/daemon/environment"
+	"github.com/protoxon/sls/daemon/environment"
 )
 
 // notifyClient records whether each Controller report got a live context.

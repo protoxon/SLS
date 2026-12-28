@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/opencontainers/go-digest"
-	"protoxon.com/sls/internal/volume"
+	"github.com/protoxon/sls/internal/volume"
 )
 
 const (

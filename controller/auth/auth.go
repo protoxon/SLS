@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/grokify/coreforge/identity/apikey"
-	"protoxon.com/sls/controller/auth/scope"
+	"github.com/protoxon/sls/controller/auth/scope"
 )
 
 type allLister interface {

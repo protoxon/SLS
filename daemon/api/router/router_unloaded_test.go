@@ -8,12 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	"protoxon.com/sls/daemon/api/auth"
-	"protoxon.com/sls/daemon/config"
-	"protoxon.com/sls/daemon/models"
-	"protoxon.com/sls/daemon/remote"
-	"protoxon.com/sls/daemon/server"
-	"protoxon.com/sls/internal/process"
+	"github.com/protoxon/sls/daemon/api/auth"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/models"
+	"github.com/protoxon/sls/daemon/remote"
+	"github.com/protoxon/sls/daemon/server"
+	"github.com/protoxon/sls/internal/process"
 )
 
 // listingClient answers the server list for Sync. Sync calls nothing else.

@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"protoxon.com/sls/controller/client"
-	"protoxon.com/sls/controller/node"
+	"github.com/protoxon/sls/controller/client"
+	"github.com/protoxon/sls/controller/node"
 )
 
 // ensureNode answers the presence check with presence and every create with

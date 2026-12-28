@@ -7,13 +7,13 @@ import (
 	"net/http"
 	"time"
 
-	"protoxon.com/sls/internal/version"
-	"protoxon.com/sls/controller/config"
-	"protoxon.com/sls/controller/node"
-	"protoxon.com/sls/controller/server"
+	"github.com/protoxon/sls/internal/version"
+	"github.com/protoxon/sls/controller/config"
+	"github.com/protoxon/sls/controller/node"
+	"github.com/protoxon/sls/controller/server"
 )
 
-const endpoint = "https://protoxon.com/sls/telemetry"
+const endpoint = "https://github.com/protoxon/sls/telemetry"
 
 // Payload is the JSON body sent to the telemetry endpoint.
 type Payload struct {
