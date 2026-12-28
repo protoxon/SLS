@@ -1,9 +1,24 @@
 package router
 
 import (
+	"net/http"
+
 	"github.com/gin-gonic/gin"
 	"github.com/protoxon/sls/daemon/api/router/middleware"
 )
+
+// maxJSONRequestBodySize caps the request body size for JSON API endpoints.
+const maxJSONRequestBodySize int64 = 16 << 20
+
+// limitJSONBody bounds request bodies on JSON endpoints.
+func limitJSONBody(limit int64) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if c.Request.Body != nil {
+			c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, limit)
+		}
+		c.Next()
+	}
+}
 
 // Configure configures the routing infrastructure.
 func (r *Router) Configure() *gin.Engine {
@@ -23,7 +38,7 @@ func (r *Router) Configure() *gin.Engine {
 
 	// All the routes beyond this mount will use an authorization middleware
 	// and will not be accessible without the correct Authorization header provided.
-	protected := router.Use(middleware.RequireAuthorization(r.VerifyToken))
+	protected := router.Use(middleware.RequireAuthorization(r.VerifyToken), limitJSONBody(maxJSONRequestBodySize))
 
 	protected.GET("/api/system", getSystemInformation)
 	protected.POST("/api/sync", r.postSync)
@@ -35,7 +50,7 @@ func (r *Router) Configure() *gin.Engine {
 	// These are server specific routes, and require that the request be authorized, and
 	// that the server exist on the Daemon.
 	server := router.Group("/api/servers/:server")
-	server.Use(middleware.RequireAuthorization(r.VerifyToken), middleware.ServerExists(r.ServerManager))
+	server.Use(middleware.RequireAuthorization(r.VerifyToken), middleware.ServerExists(r.ServerManager), limitJSONBody(maxJSONRequestBodySize))
 	{
 		server.GET("/logs", getServerLogs)
 		server.POST("/power", postServerPower)

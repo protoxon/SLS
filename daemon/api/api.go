@@ -13,8 +13,10 @@ import (
 	"github.com/fatih/color"
 	"github.com/protoxon/sls/daemon/api/router"
 	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/daemon/internal/network"
 	"github.com/protoxon/sls/daemon/system"
 	"github.com/protoxon/sls/internal/httpunix"
+	"golang.org/x/sys/unix"
 )
 
 type Server interface {
@@ -55,6 +57,10 @@ func (api *Api) Run() {
 		if err != nil {
 			log.WithField("error", err).Fatal("Failed to create net listener")
 		}
+
+		httpConnections := connectionLimits()
+		log.WithField("http", httpConnections).Info("limiting the number of open connections, raise the open file limit for SLS to allow more")
+		lis = network.LimitListener(lis, httpConnections, "http")
 
 		// Wrap listener in TLS if enabled
 		if tlsOn {
@@ -105,6 +111,26 @@ func (api *Api) Run() {
 	if api.Listener == nil && api.UnixListener == nil {
 		log.Fatal("no API listener: api.listen is false and api.socket is disabled")
 	}
+}
+
+// connectionLimits returns the number of connections the HTTP server may have
+// open at once. Every connection uses a file descriptor, so the limit is based
+// on the open file limit for the process, leaving room for everything else SLS
+// does. Raise the open file limit to allow more.
+func connectionLimits() int {
+	var rl unix.Rlimit
+	if err := unix.Getrlimit(unix.RLIMIT_NOFILE, &rl); err != nil {
+		return 3072
+	}
+	limit := rl.Cur
+	if limit > 1<<20 {
+		limit = 1 << 20
+	}
+	available := int(limit) - 1024
+	if available < int(limit)/2 {
+		available = int(limit) / 2
+	}
+	return available * 3 / 4
 }
 
 // Stop stops the api servers and closes the net listener
