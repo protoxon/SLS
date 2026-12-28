@@ -65,6 +65,13 @@ func (s *Server) UpdateConfigurationFiles() {
 		f := parser.ConfigurationFile{ConfigurationFile: cf}
 
 		pool.Submit(func() {
+			// Carry on with the other files if updating this one panics.
+			defer func() {
+				if r := recover(); r != nil {
+					s.Log().WithField("file_name", f.FileName).WithField("panic", r).Error("recovered from panic while updating configuration file")
+				}
+			}()
+
 			if f.Parser == parser.File {
 				if _, err := s.Filesystem().StatInfo(f.FileName); errors.Is(err, os.ErrNotExist) {
 					s.Log().WithField("file_name", f.FileName).Debug("skipping text configuration file that does not exist yet")
@@ -77,10 +84,22 @@ func (s *Server) UpdateConfigurationFiles() {
 				s.Log().WithField("file_name", f.FileName).WithField("error", err).Error("failed to open file for configuration")
 				return
 			}
-			defer file.Close()
+			closed := false
+			defer func() {
+				if !closed {
+					_ = file.Close()
+				}
+			}()
 
 			if err := f.Parse(file, serverData); err != nil {
 				s.Log().WithField("error", err).Error("failed to parse and update server configuration file")
+			}
+			closed = true
+			if err := file.Close(); err != nil {
+				s.Log().WithField("file_name", f.FileName).WithField("error", err).Error("failed to close configuration file")
+			}
+			if err := s.Filesystem().Chown(f.FileName); err != nil {
+				s.Log().WithField("file_name", f.FileName).WithField("error", err).Warn("failed to set the owner of configuration file")
 			}
 
 			s.Log().WithField("file_name", f.FileName).Debug("finished processing server configuration file")

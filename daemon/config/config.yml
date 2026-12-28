@@ -101,6 +101,10 @@ system:
       policy: "unreferenced"
       # Suffixes: m minute, h hour, d day, w week, mo month (30d), y year (365d).
       after: "1w"
+  crash_detection:
+    enabled: true
+    detect_clean_exit_as_crash: true
+    timeout: 60
 
 # Port pool registered with the controller.
 allocations:

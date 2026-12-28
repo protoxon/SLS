@@ -79,6 +79,9 @@ type Server struct {
 	// Defines the process configuration for the server instance.
 	procConfig *process.ProcessConfiguration
 
+	// The crash handler for this server instance.
+	crasher CrashHandler
+
 	// Tracks if we've already emitted the very first status update.
 	initialStateBroadcast *system.AtomicBool
 
@@ -498,6 +501,7 @@ func (s *Server) SyncWithConfiguration(cfg models.ServerConfiguration) error {
 	s.cfg.Mounts = mounts
 	s.cfg.EnvVars = envVars
 	s.cfg.Copy = cfg.State.Copy
+	s.cfg.CrashDetectionEnabled = config.Get().System.CrashDetection.CrashDetectionEnabled
 	s.cfg.mu.Unlock()
 
 	if s.volumesConfigured {

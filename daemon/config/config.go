@@ -293,6 +293,8 @@ type SystemConfiguration struct {
 
 	OpenatMode string `yaml:"openat_mode" default:"auto"`
 
+	CrashDetection CrashDetection `yaml:"crash_detection"`
+
 	// The user that should own all of the server files, and be used for containers.
 	Username string `yaml:"username" default:"sls"`
 
@@ -345,6 +347,21 @@ type SystemConfiguration struct {
 	Servers string `json:"-" yaml:"servers" default:"/var/lib/sls/servers"`
 	// Snapshots is the local cache of overlay snapshot lowerdirs.
 	Snapshots string `json:"-" yaml:"snapshots" default:"/var/lib/sls/snapshots"`
+}
+
+type CrashDetection struct {
+	// CrashDetectionEnabled sets if crash detection is enabled globally for all servers on this node.
+	CrashDetectionEnabled bool `default:"true" yaml:"enabled"`
+
+	// Determines if SLS should detect a server that stops with a normal exit code of
+	// "0" as being crashed if the process stopped without any SLS interaction. E.g.
+	// the user did not press the stop button, but the process stopped cleanly.
+	DetectCleanExitAsCrash bool `default:"true" yaml:"detect_clean_exit_as_crash"`
+
+	// Timeout specifies the timeout between crashes that will not cause another
+	// crash report, this value is used to prevent servers from becoming stuck in a
+	// boot-loop after multiple consecutive crashes.
+	Timeout int `default:"60" json:"timeout"`
 }
 
 const (

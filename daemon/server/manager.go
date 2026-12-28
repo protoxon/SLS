@@ -258,6 +258,7 @@ func (m *Manager) initServer(ctx context.Context, req models.ServerConfiguration
 	s.SetProcessConfiguration(req.ProcessConfiguration)
 	s.Config().Container.Image = req.Image
 	s.Config().SoftwareVersion = req.SoftwareVersion
+	s.Config().CrashDetectionEnabled = config.Get().System.CrashDetection.CrashDetectionEnabled
 
 	// Get the path of the base server folder
 	serverFolder := filepath.Join(config.Get().System.Servers, req.ServerFolder)
