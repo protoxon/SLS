@@ -37,17 +37,6 @@ type Mount struct {
 // resolved wire document; methods here translate them into Docker resources.
 type Limits api.Limits
 
-// ConvertedCpuLimit converts the CPU limit for a server build into a number
-// that can be better understood by the Docker environment. If there is no limit
-// set, return -1 which will indicate to Docker that it has unlimited CPU quota.
-func (l Limits) ConvertedCpuLimit() int64 {
-	if l.CpuLimit == 0 {
-		return -1
-	}
-
-	return l.CpuLimit * 1000
-}
-
 // MemoryOverheadMultiplier sets the hard limit for memory usage to be 5% more
 // than the amount of memory assigned to the server. If the memory limit for the
 // server is < 4G, use 10%, if less than 2G use 15%. This avoids unexpected

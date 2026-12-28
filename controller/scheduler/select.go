@@ -4,6 +4,8 @@ import (
 	"math"
 	"strings"
 	"time"
+
+	"github.com/protoxon/sls/internal/api"
 )
 
 // Select picks a node from a snapshot. It does not lock or perform I/O.
@@ -140,10 +142,8 @@ type scored struct {
 }
 
 func isOverflow(node Node) bool {
-	return strings.EqualFold(strings.TrimSpace(node.Capacity.Role), apiRoleOverflow)
+	return strings.EqualFold(strings.TrimSpace(node.Capacity.Role), api.RoleOverflow)
 }
-
-const apiRoleOverflow = "overflow"
 
 func scoreNode(node Node, request Request, cfg Config) float64 {
 	memUsed, memBudget := scoredMemory(node, request, cfg)

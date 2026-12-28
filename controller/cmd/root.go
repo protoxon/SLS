@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/apex/log"
-	"github.com/spf13/cobra"
 	"github.com/protoxon/sls/controller/api"
 	"github.com/protoxon/sls/controller/api/router"
 	"github.com/protoxon/sls/controller/auth"
@@ -21,6 +20,7 @@ import (
 	"github.com/protoxon/sls/controller/server"
 	"github.com/protoxon/sls/controller/software"
 	"github.com/protoxon/sls/controller/telemetry"
+	"github.com/spf13/cobra"
 )
 
 // StartOptions controls controller startup after Prepare has loaded config.
@@ -148,7 +148,6 @@ func Start(ctx context.Context, opts StartOptions) (*Running, error) {
 		DefaultsRegistry:  defaultsRegistry,
 		SoftwareRegistry:  softwareRegistry,
 		NodeManager:       nodeManager,
-		Client:            remoteClient,
 		KeyService:        keyService,
 	})
 

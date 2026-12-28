@@ -17,10 +17,6 @@ func (n *Node) OnHeartBeat() {
 	n.LastSeen = time.Now()
 }
 
-func (n *Node) IsOnline() bool {
-	return n.Online
-}
-
 func (n *Node) IsOffline() bool {
 	return !n.Online
 }

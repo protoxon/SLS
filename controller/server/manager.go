@@ -19,7 +19,6 @@ import (
 	"github.com/protoxon/sls/controller/server/repository"
 	snaps "github.com/protoxon/sls/controller/snapshot"
 	"github.com/protoxon/sls/controller/software"
-	"github.com/protoxon/sls/controller/system"
 	"github.com/protoxon/sls/controller/system/id"
 	"github.com/protoxon/sls/internal/api"
 	"github.com/protoxon/sls/internal/events"
@@ -41,7 +40,6 @@ type Manager struct {
 	// Global event emitter that all servers will emit events to
 	emitter     *events.Bus
 	emitterLock sync.Mutex
-	sinks       map[system.SinkName]*system.SinkPool
 	nodes       *node.Manager
 
 	// pendingUnknown tracks a clean disconnect that has not yet marked servers unknown.

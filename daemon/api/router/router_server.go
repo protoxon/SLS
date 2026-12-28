@@ -148,6 +148,9 @@ func postServerReinstall(c *gin.Context) {
 	c.Status(http.StatusAccepted)
 }
 
+// maxCommandsPerRequest caps the number of commands sent in a single request.
+const maxCommandsPerRequest = 1000
+
 // Sends an array of commands to a running server instance.
 func postServerCommands(c *gin.Context) {
 	s := middleware.ExtractServer(c)
@@ -167,7 +170,7 @@ func postServerCommands(c *gin.Context) {
 	if err := c.BindJSON(&data); err != nil {
 		return
 	}
-	if len(data.Commands) > maxBatchFileEntries {
+	if len(data.Commands) > maxCommandsPerRequest {
 		httperror.AbortWithJSON(c, http.StatusBadRequest, "too many commands", "Cannot send more than the maximum allowed number of commands in a single request.")
 		return
 	}

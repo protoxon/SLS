@@ -16,10 +16,6 @@ const (
 	KindServer   = "server"
 	KindVolume   = "volume"
 	KindSnapshot = "snapshot"
-
-	// LocalityMinBytes is the combined snapshot size that earns a placement
-	// preference for a node that already has every requested snapshot.
-	LocalityMinBytes int64 = 1 << 30
 )
 
 // Config is the snapshot config blob. Regular file bytes live in volume
@@ -105,17 +101,6 @@ func (c Config) LayerBytes() int64 {
 		n += size
 	}
 	return n
-}
-
-// HasTarget reports whether the snapshot has a diff for target.
-func (c Config) HasTarget(target string) bool {
-	target = NormalizeTarget(target)
-	for _, item := range c.Targets {
-		if NormalizeTarget(item.Target) == target {
-			return true
-		}
-	}
-	return false
 }
 
 // TargetNamed returns the diff for target.

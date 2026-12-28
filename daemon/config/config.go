@@ -14,7 +14,6 @@ import (
 	"regexp"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"text/template"
 	"time"
 
@@ -27,7 +26,6 @@ import (
 	"github.com/protoxon/sls/daemon/system"
 	"github.com/protoxon/sls/internal/api"
 	"github.com/protoxon/sls/internal/configenv"
-	"golang.org/x/sys/unix"
 )
 
 var Path = "/etc/sls/daemon/config.yml"
@@ -78,8 +76,8 @@ type Configuration struct {
 	AllowedOrigins []string `json:"allowed_origins" yaml:"allowed_origins"`
 
 	// AllowCORSPrivateNetwork sets the `Access-Control-Allow-Private-Network` header which
-	// allows client browsers to make requests to messages IP addresses over HTTP.  This setting
-	// is only required by users running the daemon without SSL certificates and using messages IP
+	// allows client browsers to make requests to private IP addresses over HTTP. This setting
+	// is only required by users running the daemon without SSL certificates and using private IP
 	// addresses in order to connect. Most users should NOT enable this setting.
 	AllowCORSPrivateNetwork bool `json:"allow_cors_private_network" yaml:"allow_cors_private_network"`
 }
@@ -164,7 +162,7 @@ type ApiConfiguration struct {
 	// Controller. When false, clients dial this daemon directly. Omitted means proxied.
 	ConsoleProxy *bool `yaml:"console_proxy" default:"true"`
 
-	// TSL configuration for the daemon.
+	// TLS configuration for the daemon.
 	Tls struct {
 		Enabled         *bool  `yaml:"enabled" default:"true"`
 		CertificateFile string `json:"cert" yaml:"cert" default:"/etc/ssl/certs/sls.crt"`
@@ -296,8 +294,6 @@ type SystemConfiguration struct {
 		Uid int `yaml:"uid" default:"988"`
 		Gid int `yaml:"gid" default:"988"`
 	} `yaml:"user"`
-
-	OpenatMode string `yaml:"openat_mode" default:"auto"`
 
 	CrashDetection CrashDetection `yaml:"crash_detection"`
 
@@ -644,39 +640,6 @@ func getSystemName() (string, error) {
 	return release["ID"], nil
 }
 
-var (
-	openat2    atomic.Bool
-	openat2Set atomic.Bool
-)
-
-func UseOpenat2() bool {
-	if openat2Set.Load() {
-		return openat2.Load()
-	}
-	defer openat2Set.Store(true)
-
-	c := Get()
-	openatMode := c.System.OpenatMode
-	switch openatMode {
-	case "openat2":
-		openat2.Store(true)
-		return true
-	case "openat":
-		openat2.Store(false)
-		return false
-	default:
-		fd, err := unix.Openat2(unix.AT_FDCWD, "/", &unix.OpenHow{})
-		if err != nil {
-			log.WithError(err).Warn("error occurred while checking for openat2 support, falling back to openat")
-			openat2.Store(false)
-			return false
-		}
-		_ = unix.Close(fd)
-		openat2.Store(true)
-		return true
-	}
-}
-
 // InitConfig reads the configuration from disk into the global singleton.
 // A missing file is an error. Create one with sls run daemon --init-config.
 func InitConfig() error {
@@ -827,7 +790,7 @@ type RemoteQueryConfiguration struct {
 	Timeout int `yaml:"timeout" default:"30"`
 
 	// The number of servers to load in a single request to controller API when booting the
-	// Daemon instance. A single request is initially made to Controller to get this number
+	// daemon instance. A single request is initially made to Controller to get this number
 	// of servers, and then the pagination status is checked and additional requests are
 	// fired off in parallel to request the remaining pages.
 	//

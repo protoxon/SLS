@@ -51,16 +51,6 @@ func colorEnabled(w io.Writer) bool {
 	return ok && isatty.IsTerminal(f.Fd())
 }
 
-// PaintKey renders a field name.
-func (s *Style) PaintKey(text string) string {
-	return s.key.Render(text)
-}
-
-// PaintStatus colors text by server state.
-func (s *Style) PaintStatus(text string) string {
-	return s.status(text).Render(text)
-}
-
 // SwitchMessage is the line printed after the current profile changes.
 // The profile name and the command that switches back are colored on a terminal.
 func SwitchMessage(w io.Writer, name, previous string) string {

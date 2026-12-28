@@ -11,9 +11,6 @@ import (
 // maxJSONRequestBodySize caps the request body size for JSON API endpoints.
 const maxJSONRequestBodySize int64 = 16 << 20
 
-// maxBatchFileEntries caps the number of entries processed in a single request.
-const maxBatchFileEntries = 1000
-
 // limitJSONBody bounds request bodies on JSON endpoints.
 func limitJSONBody(limit int64) gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -54,12 +51,11 @@ func (r *Router) Configure() *gin.Engine {
 	protected.GET("/api/system", getSystemInformation)
 	protected.POST("/api/sync", r.postSync)
 	protected.POST("/api/volumes/retain", r.postVolumeRetain)
-	protected.GET("/api/servers", r.getAllServers)
 	protected.POST("/api/servers", r.postCreateServer)
 	protected.DELETE("/api/servers/:server", middleware.ServerForDelete(r.ServerManager), r.deleteServer)
 
 	// These are server specific routes, and require that the request be authorized, and
-	// that the server exist on the Daemon.
+	// that the server exist on this daemon.
 	server := router.Group("/api/servers/:server")
 	server.Use(middleware.RequireAuthorization(r.VerifyToken), middleware.ServerExists(r.ServerManager), limitJSONBody(maxJSONRequestBodySize))
 	{
@@ -73,8 +69,6 @@ func (r *Router) Configure() *gin.Engine {
 		server.GET("/install", getServerInstallInfo)
 		server.POST("/reinstall", postServerReinstall)
 		server.POST("/snapshots", postServerSnapshot)
-		//server.POST("/sync", postServerSync)
-		//server.POST("/ws/deny", postServerDenyWSTokens)
 	}
 
 	return router

@@ -193,6 +193,7 @@ func (s *Server) runSnapshot(req api.CreateSnapshotRequest) {
 	}
 	report(api.SnapshotProgress{Phase: api.SnapshotPhasePacking, Size: captured.Size})
 
+	report(api.SnapshotProgress{Phase: api.SnapshotPhasePushing, Size: captured.Size})
 	desc, err := pushSnapshot(ctx, req.Reference, captured.Dir, cfg)
 	if err != nil {
 		_ = os.RemoveAll(captured.Dir)

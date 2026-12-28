@@ -28,7 +28,6 @@ type ServerClient interface {
 	InstallLogs(ctx context.Context, page, perPage int) (gin.H, error)
 	Stats(ctx context.Context, update bool) (models.ResourceUsage, error)
 	Status(ctx context.Context) (string, error)
-	GetServer(ctx context.Context) (models.ServerData, error)
 	Commands(ctx context.Context, commands []string) error
 	DeleteServer(ctx context.Context) error
 }
@@ -94,11 +93,6 @@ func (sc *serverClient) Status(ctx context.Context) (string, error) {
 		return "", err
 	}
 	return resp.Status, nil
-}
-
-// GetServer fetches the servers data from the remote node.
-func (sc *serverClient) GetServer(ctx context.Context) (models.ServerData, error) {
-	return Get[models.ServerData](sc, ctx, "/", nil)
 }
 
 // DeleteServer sends a request to the node to permanently delete the server attached to this client

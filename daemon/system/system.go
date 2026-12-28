@@ -53,13 +53,13 @@ type DockerStorage = api.DockerStorage
 type DockerRunc = api.DockerRunc
 type System = api.System
 
-func GetSystemInformation() (*Information, error) {
+func GetSystemInformation(ctx context.Context, c *client.Client) (*Information, error) {
 	k, err := KernelVersion()
 	if err != nil {
 		return nil, err
 	}
 
-	dockerVersion, info, err := GetDockerInfo(context.Background())
+	dockerVersion, info, err := GetDockerInfo(ctx, c)
 	if err != nil {
 		return nil, err
 	}
@@ -120,14 +120,7 @@ func GetSystemInformation() (*Information, error) {
 	}, nil
 }
 
-func GetDockerInfo(ctx context.Context) (client.ServerVersionResult, dockersystem.Info, error) {
-	// TODO: find a way to re-use the client from the docker environment.
-	c, err := client.New(client.FromEnv)
-	if err != nil {
-		return client.ServerVersionResult{}, dockersystem.Info{}, err
-	}
-	defer c.Close()
-
+func GetDockerInfo(ctx context.Context, c *client.Client) (client.ServerVersionResult, dockersystem.Info, error) {
 	dockerVersion, err := c.ServerVersion(ctx, client.ServerVersionOptions{})
 	if err != nil {
 		return client.ServerVersionResult{}, dockersystem.Info{}, err

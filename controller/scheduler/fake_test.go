@@ -84,7 +84,7 @@ func (h fakeHost) node(cfg Config, now time.Time) Node {
 	}
 	role := api.RoleStandard
 	if h.overflow {
-		role = apiRoleOverflow
+		role = api.RoleOverflow
 	}
 	n := Node{
 		ID:          h.id,

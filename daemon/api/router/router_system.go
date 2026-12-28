@@ -8,6 +8,7 @@ import (
 	"github.com/apex/log"
 	"github.com/gin-gonic/gin"
 	"github.com/protoxon/sls/daemon/api/router/middleware"
+	"github.com/protoxon/sls/daemon/environment"
 	"github.com/protoxon/sls/daemon/models"
 	"github.com/protoxon/sls/daemon/oras/store"
 	"github.com/protoxon/sls/daemon/server"
@@ -118,20 +119,14 @@ func postServerSnapshot(c *gin.Context) {
 	c.JSON(http.StatusAccepted, gin.H{"id": req.ID, "status": api.SnapshotCreating})
 }
 
-// Returns all the servers that are registered and configured correctly on
-// this daemon instance.
-func (r *Router) getAllServers(c *gin.Context) {
-	servers := r.ServerManager.All()
-	out := make([]server.APIResponse, len(servers), len(servers))
-	for i, v := range servers {
-		out[i] = v.ToAPIResponse()
-	}
-	c.JSON(http.StatusOK, out)
-}
-
 // Returns information about the system that the daemon is running on.
 func getSystemInformation(c *gin.Context) {
-	i, err := system.GetSystemInformation()
+	cli, err := environment.Docker()
+	if err != nil {
+		middleware.CaptureAndAbort(c, err)
+		return
+	}
+	i, err := system.GetSystemInformation(c.Request.Context(), cli)
 	if err != nil {
 		middleware.CaptureAndAbort(c, err)
 		return

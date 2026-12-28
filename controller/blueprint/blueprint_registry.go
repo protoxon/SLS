@@ -59,27 +59,6 @@ func (registry *BlueprintRegistry) Get(id string) *Blueprint {
 	return registry.blueprints[id]
 }
 
-// Find returns all elements from the collection matching the filter.
-// If none are found it returns an empty slice
-func (registry *BlueprintRegistry) Find(filter func(match *Blueprint) bool) *[]Blueprint {
-	registry.mutex.RLock()
-	defer registry.mutex.RUnlock()
-	blueprints := make([]Blueprint, 0)
-	for _, blueprint := range registry.blueprints {
-		if filter(blueprint) {
-			blueprints = append(blueprints, *blueprint)
-		}
-	}
-	return &blueprints
-}
-
-// FindType return a slice containing all blueprints matching the provided type
-func (registry *BlueprintRegistry) FindType(blueprintType string) *[]Blueprint {
-	return registry.Find(func(match *Blueprint) bool {
-		return match.Meta.Type == blueprintType
-	})
-}
-
 // All return a slice containing all blueprints
 func (registry *BlueprintRegistry) All() []*Blueprint {
 	registry.mutex.RLock()

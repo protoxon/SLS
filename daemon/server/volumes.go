@@ -10,7 +10,6 @@ import (
 
 	"emperror.dev/errors"
 	"github.com/opencontainers/go-digest"
-	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 	"github.com/protoxon/sls/daemon/config"
 	"github.com/protoxon/sls/daemon/environment"
 	"github.com/protoxon/sls/daemon/internal/overlay"
@@ -21,15 +20,6 @@ import (
 	"github.com/protoxon/sls/internal/snapshot"
 	"github.com/protoxon/sls/internal/volume"
 )
-
-// PullVolume resolves and unpacks a volume artifact into the given store.
-func PullVolume(ctx context.Context, st *store.Store, reference string) (string, ocispec.Descriptor, error) {
-	if st == nil {
-		return "", ocispec.Descriptor{}, errors.New("volume store not configured")
-	}
-	res, err := st.Ensure(ctx, reference, false, nil)
-	return res.Path, res.Descriptor, err
-}
 
 func applyMountDefaults(v *models.Volume, dest string) {
 	mount, err := volume.ReadMount(dest)
@@ -136,7 +126,6 @@ func (s *Server) applyVolumeMounts() {
 		Mounts:      s.Mounts(),
 		Allocations: cfg.Allocations(),
 		Limits:      cfg.Limits(),
-		Labels:      cfg.Labels(),
 	})
 }
 

@@ -52,7 +52,7 @@ func (re *RequestError) Abort(c *gin.Context, status int) {
 	// the URL that was requested.
 	event := log.WithField("request_id", reqId).WithField("url", c.Request.URL.String())
 	// If there is a server present in the gin.Context stack go ahead and pull it
-	// and attach that server UUID to the logs as well so that we can see what specific
+	// and attach that server ID to the logs as well so that we can see what specific
 	// server triggered this error.
 	if s, ok := c.Get("server"); ok {
 		if s, ok := s.(*server.Server); ok {

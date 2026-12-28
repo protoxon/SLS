@@ -360,7 +360,7 @@ func (s *Server) Validate() error {
 	}
 
 	// Apply default limits when blueprint omits limits, or fill defaults for partial limits.
-	// Software-defined limits (per egg) apply first; blueprint overrides any set field.
+	// Software-defined limits apply first; blueprint overrides any set field.
 	if s.Limits == nil {
 		s.Limits = &environment.Limits{}
 	}

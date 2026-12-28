@@ -60,20 +60,6 @@ func (registry *Registry) Get(id string) *Software {
 	return registry.software[id]
 }
 
-// Find returns all elements from the collection matching the filter.
-// If none are found it returns an empty slice
-func (registry *Registry) Find(filter func(match *Software) bool) *[]Software {
-	registry.mutex.RLock()
-	defer registry.mutex.RUnlock()
-	result := make([]Software, 0)
-	for _, software := range registry.software {
-		if filter(software) {
-			result = append(result, *software)
-		}
-	}
-	return &result
-}
-
 // All return a slice containing all software configurations
 func (registry *Registry) All() []*Software {
 	registry.mutex.RLock()

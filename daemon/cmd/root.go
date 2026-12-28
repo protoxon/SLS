@@ -14,7 +14,6 @@ import (
 	"github.com/protoxon/sls/daemon/config"
 	"github.com/protoxon/sls/daemon/environment"
 	"github.com/protoxon/sls/daemon/environment/docker"
-	"github.com/protoxon/sls/daemon/internal/database"
 	orasclient "github.com/protoxon/sls/daemon/oras/client"
 	"github.com/protoxon/sls/daemon/remote"
 	"github.com/protoxon/sls/daemon/server"
@@ -120,13 +119,6 @@ func Start(ctx context.Context) (*Running, error) {
 	// Servers that failed to load during sync keep their containers, so keep
 	// trying to load them.
 	go manager.RetryUnloaded(runCtx)
-
-	// Initialize the sqlite database
-	err := database.Initialize()
-	if err != nil {
-		cancel()
-		log.WithError(err).Fatal("failed to initialize database")
-	}
 
 	// Ensure the Docker network (e.g. sls_nw) exists before starting containers.
 	if err := environment.ConfigureDocker(runCtx); err != nil {

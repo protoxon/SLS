@@ -42,10 +42,6 @@ func (pa PowerAction) IsValid() bool {
 		pa == PowerActionUnpause
 }
 
-func (pa PowerAction) IsStart() bool {
-	return pa == PowerActionStart || pa == PowerActionRestart
-}
-
 // ExecutingPowerAction checks if there is currently a power action being
 // processed for the server.
 func (s *Server) ExecutingPowerAction() bool {
@@ -417,7 +413,6 @@ func (s *Server) SyncWithEnvironment() {
 		Mounts:      s.Mounts(),
 		Allocations: cfg.Allocations,
 		Limits:      cfg.Build,
-		Labels:      cfg.Labels,
 	})
 
 	// For Docker specific environments we also want to update the configured image

@@ -83,8 +83,6 @@ system:
   # Seconds before a server disk-usage check is stale. 0 disables the check
   # and reports 0 bytes used.
   disk_check_interval: 150
-  # openat2, openat, or auto (probe the kernel).
-  openat_mode: "auto"
   user:
     # uid and gid are replaced with the system user's ids when that user exists.
     uid: 988
@@ -176,7 +174,6 @@ docker:
     #   2048: 1.15
     #   4096: 1.10
     multipliers: {}
-  use_performant_inspect: true
   # Blank uses the daemon's user-namespace remapping. host disables it.
   userns_mode: ""
   log_config:

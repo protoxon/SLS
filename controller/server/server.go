@@ -13,7 +13,6 @@ import (
 	"github.com/protoxon/sls/controller/models"
 	"github.com/protoxon/sls/controller/server/repository"
 	"github.com/protoxon/sls/controller/software"
-	"github.com/protoxon/sls/controller/system"
 	"github.com/protoxon/sls/internal/api"
 	"github.com/protoxon/sls/internal/events"
 )
@@ -32,7 +31,6 @@ type Server struct {
 	// Events emitted by the server instance.
 	emitter      *events.Bus
 	GlobalEvents func() *events.Bus
-	sinks        map[system.SinkName]*system.SinkPool
 
 	// Removes the server from the manager
 	Remove func()
@@ -325,7 +323,6 @@ func (s *Server) destroy(announce bool, reason string) {
 			s.PublishEvent(DeletedEvent, api.ServerDeleted{Reason: reason})
 		}
 		s.Events().Destroy()
-		s.DestroyAllSinks()
 		if s.releaseAlloc != nil {
 			s.releaseAlloc()
 		}

@@ -92,10 +92,6 @@ func isPermission(err error) bool {
 	return err != nil && (errors.Is(err, os.ErrPermission) || strings.Contains(err.Error(), "permission denied"))
 }
 
-func IsPermission(err error) bool {
-	return isPermission(err)
-}
-
 func (c *Client) Auth(ctx context.Context) (Auth, error) {
 	var out Auth
 	err := c.do(ctx, http.MethodGet, "/api/auth", nil, &out)

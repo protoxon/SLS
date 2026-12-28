@@ -117,8 +117,6 @@ type DockerConfiguration struct {
 	// software such as the JVM not staying below the maximum memory limit.
 	Overhead Overhead `json:"overhead" yaml:"overhead"`
 
-	UsePerformantInspect bool `json:"use_performant_inspect" yaml:"use_performant_inspect" default:"true"`
-
 	// Sets the user namespace mode for the container when user namespace remapping option is
 	// enabled.
 	//

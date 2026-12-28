@@ -8,7 +8,6 @@ type Settings struct {
 	Mounts      []Mount
 	Allocations Allocations
 	Limits      Limits
-	Labels      map[string]string
 }
 
 // Configuration Defines the actual configuration struct for the environment with all of the settings
@@ -67,14 +66,6 @@ func (c *Configuration) Mounts() []Mount {
 	defer c.mu.RUnlock()
 
 	return c.settings.Mounts
-}
-
-// Labels returns the container labels associated with this instance.
-func (c *Configuration) Labels() map[string]string {
-	c.mu.RLock()
-	defer c.mu.RUnlock()
-
-	return c.settings.Labels
 }
 
 // EnvironmentVariables Returns the environment variables associated with this instance.

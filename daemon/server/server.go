@@ -237,14 +237,8 @@ func (s *Server) OnStateChange() {
 		s.Events().Publish(StatsEvent, s.Proc())
 	}
 
-	// If server was in an online state, and is now in an offline state we should handle
-	// that as a crash event. In that scenario, check the last crash time, and the crash
-	// counter.
-	//
-	// In the event that we have passed the thresholds, don't do anything, otherwise
-	// automatically attempt to start the process back up for the user. This is done in a
-	// separate thread as to not block any actions currently taking place in the flow
-	// that called this function.
+	// If the server was starting or running and is now offline, treat that as a crash.
+	// SLS reports the crash to Controller.
 	if (prevState == environment.ProcessStartingState || prevState == environment.ProcessRunningState) && st == environment.ProcessOfflineState {
 		s.Log().Info("detected server as entering a crashed state; running crash handler")
 
@@ -385,26 +379,6 @@ func (s *Server) ID() string {
 // SetIDForTest assigns the server identifier without the install path.
 func (s *Server) SetIDForTest(id string) {
 	s.id = id
-}
-
-// APIResponse is a type returned when requesting details about a single server
-// instance on the daemon.
-type APIResponse struct {
-	State         string        `json:"state"`
-	IsSuspended   bool          `json:"is_suspended"`
-	Utilization   ResourceUsage `json:"utilization"`
-	Configuration Configuration `json:"configuration"`
-}
-
-// ToAPIResponse returns the server struct as an API object that can be consumed
-// by callers.
-func (s *Server) ToAPIResponse() APIResponse {
-	return APIResponse{
-		State:         s.Environment.State(),
-		IsSuspended:   s.IsSuspended(),
-		Utilization:   s.Proc(),
-		Configuration: s.cfg.snapshot(),
-	}
 }
 
 // Sync syncs the state of the server on Controller with the daemon. This ensures that

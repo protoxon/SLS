@@ -30,14 +30,6 @@ type Pagination struct {
 	Total       uint `json:"total"`
 }
 
-type CreateServerRequest struct {
-	BlueprintID string `json:"blueprint_id"`
-}
-
-type CreateServerResponse struct {
-	ID string `json:"id"`
-}
-
 // InstallationScript defines installation script information for a server
 // process. This is used when a server version is installed for the first time, and when
 // a server version is marked for re-installation.
@@ -53,9 +45,6 @@ type InstallationScript struct {
 	PostWarmupScript    string             `json:"post_warmup_script"`
 	PostWarmupTimeout   int                `json:"post_warmup_timeout"`
 	WarmupFailurePolicy string             `json:"warmup_failure_policy"`
-}
-
-type HeartBeat struct {
 }
 
 type CrashData struct {

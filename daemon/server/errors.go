@@ -15,18 +15,6 @@ var (
 	ErrSnapshotInProgress           = errors.Sentinel("snapshot in progress")
 )
 
-type crashTooFrequent struct{}
-
-func (e *crashTooFrequent) Error() string {
-	return "server has crashed too soon after the last detected crash"
-}
-
-func IsTooFrequentCrashError(err error) bool {
-	_, ok := err.(*crashTooFrequent)
-
-	return ok
-}
-
 type serverDoesNotExist struct{}
 
 func (e *serverDoesNotExist) Error() string {

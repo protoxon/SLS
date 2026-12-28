@@ -101,21 +101,3 @@ func artifactDigest(artifact, digest string) string {
 	}
 	return base + "@" + digest
 }
-
-// DiskNeeds is the per-snapshot size used when a node does not already have it.
-func DiskNeeds(rows []models.OverlaySnapshotRecord) []struct {
-	ID    string
-	Bytes int64
-} {
-	out := make([]struct {
-		ID    string
-		Bytes int64
-	}, 0, len(rows))
-	for _, row := range rows {
-		out = append(out, struct {
-			ID    string
-			Bytes int64
-		}{ID: row.ID, Bytes: row.Size})
-	}
-	return out
-}

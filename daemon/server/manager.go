@@ -337,7 +337,6 @@ func (m *Manager) initServer(ctx context.Context, req models.ServerConfiguration
 		Mounts:      s.Mounts(),
 		Allocations: s.Config().Allocations,
 		Limits:      s.Config().Build,
-		Labels:      s.cfg.Labels,
 	}
 
 	envCfg := environment.NewConfiguration(settings, s.GetEnvironmentVariables())

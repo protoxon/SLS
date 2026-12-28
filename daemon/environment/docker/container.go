@@ -254,16 +254,6 @@ func (e *Environment) Create() error {
 		}
 	}
 
-	// Merge user-provided labels with system labels
-	confLabels := e.Configuration.Labels()
-	labels := make(map[string]string, 2+len(confLabels))
-
-	for key := range confLabels {
-		labels[key] = confLabels[key]
-	}
-	labels["Service"] = "sls"
-	labels["ContainerType"] = "server_process"
-
 	conf := &container.Config{
 		Hostname:     e.Id,
 		Domainname:   cfg.Docker.Domainname,
@@ -275,7 +265,10 @@ func (e *Environment) Create() error {
 		ExposedPorts: a.Exposed(),
 		Image:        strings.TrimPrefix(image, "~"),
 		Env:          evs,
-		Labels:       labels,
+		Labels: map[string]string{
+			"Service":       "sls",
+			"ContainerType": "server_process",
+		},
 	}
 
 	// Set the user running the container properly depending on what mode we are operating in.
@@ -334,7 +327,7 @@ func (e *Environment) Create() error {
 
 		DNS: cfg.Docker.Network.DnsAddrs(),
 
-		// Configure logging for the container to make it easier on the Daemon to grab
+		// Configure logging for the container to make it easier on the daemon to grab
 		// the server output. Ensure that we don't use too much space on the host machine
 		// since we only need it for the last few hundred lines of output and don't care
 		// about anything else in it.

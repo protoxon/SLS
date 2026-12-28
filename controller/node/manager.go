@@ -185,12 +185,6 @@ func (m *Manager) Get(id string) (*Node, bool) {
 	return n, exists
 }
 
-// IsRegistered returns true if a node with the given ID exists in the manager.
-func (m *Manager) IsRegistered(id string) bool {
-	_, exists := m.Get(id)
-	return exists
-}
-
 // Find returns a single element from the collection matching the filter. If
 // nothing is found, a nil result is returned.
 func (m *Manager) Find(filter func(match *Node) bool) *Node {

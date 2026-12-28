@@ -7,15 +7,8 @@ import (
 	"github.com/protoxon/sls/daemon/models"
 )
 
-type ConfigurationMeta struct {
-	Name        string `json:"name"`
-	Description string `json:"description"`
-}
-
 type Configuration struct {
 	mu sync.RWMutex
-
-	Meta ConfigurationMeta `json:"meta"`
 
 	// Whether the server is in a suspended state. Suspended servers cannot
 	// be started or modified except in certain scenarios by an admin user.
@@ -31,9 +24,6 @@ type Configuration struct {
 	// An array of environment variables that should be passed along to the running
 	// server process.
 	EnvVars environment.Variables `json:"environment"`
-
-	// Labels is a map of container labels that should be applied to the running server process.
-	Labels map[string]string `json:"labels"`
 
 	Allocations           environment.Allocations `json:"allocations"`
 	Build                 environment.Limits      `json:"build"`
@@ -64,12 +54,10 @@ func (c *Configuration) snapshot() Configuration {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 	return Configuration{
-		Meta:                  c.Meta,
 		Suspended:             c.Suspended,
 		SkipInstallScripts:    c.SkipInstallScripts,
 		Invocation:            c.Invocation,
 		EnvVars:               c.EnvVars,
-		Labels:                c.Labels,
 		Allocations:           c.Allocations,
 		Build:                 c.Build,
 		CrashDetectionEnabled: c.CrashDetectionEnabled,

@@ -293,20 +293,6 @@ type RegistryCredential struct {
 	Insecure bool   `yaml:"insecure"`
 }
 
-// CredentialFor returns the credential for host (host or host:port), or nil.
-func (c RegistryConfiguration) CredentialFor(host string) *RegistryCredential {
-	host = NormalizeRegistryHost(host)
-	if host == "" {
-		return nil
-	}
-	for i := range c.Credentials {
-		if strings.EqualFold(NormalizeRegistryHost(c.Credentials[i].Host), host) {
-			return &c.Credentials[i]
-		}
-	}
-	return nil
-}
-
 // ResolvePassword returns the pull password. GHCR_TOKEN wins for ghcr.io.
 func (c RegistryCredential) ResolvePassword() string {
 	if strings.EqualFold(NormalizeRegistryHost(c.Host), "ghcr.io") {

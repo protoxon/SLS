@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"os"
 	"sync"
 	"time"
 
@@ -16,7 +15,6 @@ import (
 	"github.com/protoxon/sls/daemon/system"
 	"github.com/protoxon/sls/internal/events"
 	"github.com/protoxon/sls/internal/process"
-	"golang.org/x/sys/unix"
 )
 
 type Metadata struct {
@@ -74,7 +72,7 @@ type Environment struct {
 
 // New creates a new base Docker environment. The ID passed through will be the
 // ID that is used to reference the container from here on out. This should be
-// unique per-server (we use the UUID by default). The container does not need
+// unique per-server (we use the server ID by default). The container does not need
 // to exist at this point.
 func New(id string, m *Metadata, c *environment.Configuration) (*Environment, error) {
 	cli, err := environment.Docker()
@@ -146,8 +144,8 @@ func (e *Environment) Events() *events.Bus {
 }
 
 // Exists determines if the container exists in this environment. The ID passed
-// through should be the server UUID since containers are created utilizing the
-// server UUID as the name and docker will work fine when using the container
+// through should be the server ID since containers are created using the
+// server ID as the name and docker will work fine when using the container
 // name as the lookup parameter in addition to the longer ID auto-assigned when
 // the container is created.
 func (e *Environment) Exists() (bool, error) {
@@ -271,52 +269,4 @@ func (e *Environment) SetLogCallback(f func([]byte)) {
 	defer e.logCallbackMx.Unlock()
 
 	e.logCallback = f
-}
-
-// EnterMountNamespace switches the current goroutine into the container's mount namespace.
-// It returns a cleanup function that restores the original namespace.
-func (e *Environment) EnterMountNamespace() (func(), error) {
-	// Inspect the container to get its PID
-	inspected, err := e.ContainerInspect(context.Background())
-	if err != nil {
-		return nil, fmt.Errorf("failed to inspect container: %w", err)
-	}
-	if inspected.State == nil {
-		return nil, fmt.Errorf("container is not running")
-	}
-
-	pid := inspected.State.Pid
-	if pid == 0 {
-		return nil, fmt.Errorf("container is not running")
-	}
-
-	// Open the container's mount namespace
-	nsPath := fmt.Sprintf("/proc/%d/ns/mnt", pid)
-	fd, err := os.Open(nsPath)
-	if err != nil {
-		return nil, fmt.Errorf("failed to open container mount ns: %w", err)
-	}
-
-	// Save current namespace so we can restore it later
-	origNS, err := os.Open("/proc/self/ns/mnt")
-	if err != nil {
-		fd.Close()
-		return nil, fmt.Errorf("failed to open current mount ns: %w", err)
-	}
-
-	// Enter container namespace
-	if err := unix.Setns(int(fd.Fd()), unix.CLONE_NEWNS); err != nil {
-		fd.Close()
-		origNS.Close()
-		return nil, fmt.Errorf("failed to setns: %w", err)
-	}
-
-	// Return cleanup function
-	cleanup := func() {
-		unix.Setns(int(origNS.Fd()), unix.CLONE_NEWNS)
-		fd.Close()
-		origNS.Close()
-	}
-
-	return cleanup, nil
 }

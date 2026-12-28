@@ -40,8 +40,8 @@ func TestFormatGlobalEvent(t *testing.T) {
 		},
 		{
 			name:    "other",
-			payload: `{"Topic":"backup completed","Data":{"server_id":"abc","payload":{"id":"1"}}}`,
-			want:    `backup completed {"server_id":"abc","payload":{"id":"1"}}`,
+			payload: `{"Topic":"stats","Data":{"server_id":"abc","payload":{"id":"1"}}}`,
+			want:    `stats {"server_id":"abc","payload":{"id":"1"}}`,
 		},
 	}
 	for _, tc := range cases {

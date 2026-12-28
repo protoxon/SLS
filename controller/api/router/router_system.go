@@ -232,15 +232,6 @@ func getSoftware(c *gin.Context) {
 	c.JSON(http.StatusOK, s)
 }
 
-func (r *Router) getInstallationScript(c *gin.Context) {
-	s := middleware.ExtractServer(c)
-	if s.InstallScript == nil {
-		httperror.AbortWithJSON(c, http.StatusInternalServerError, "install script is missing", "Server install script is missing.")
-		return
-	}
-	c.JSON(http.StatusOK, s.InstallScript)
-}
-
 // Returns all servers. node_id limits the list to one node.
 func (r *Router) getAllServers(c *gin.Context) {
 	servers := r.ServerManager.All()

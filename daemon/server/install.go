@@ -167,12 +167,6 @@ func NewInstallationProcess(s *Server, script *remote.InstallationScript) (*Inst
 	return proc, nil
 }
 
-// IsInstalling returns if the server is actively running the installation
-// process by checking the status of the installer lock.
-//func (s *Server) IsInstalling() bool {
-//	return s.installing.Load()
-//}
-
 func (ip *InstallationProcess) installContext() context.Context {
 	if ip.installCtx != nil {
 		return ip.installCtx
@@ -454,7 +448,7 @@ func (ip *InstallationProcess) AfterExecute(containerId string) error {
 |
 | Details
 | ------------------------------
-  Server UUID:          {{.Server.ID}}
+  Server ID:            {{.Server.ID}}
   Container Image:      {{.ContainerImage}}
   Container Entrypoint: {{.Script.Entrypoint}}
 

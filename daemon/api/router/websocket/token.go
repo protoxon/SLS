@@ -102,12 +102,6 @@ func (h *Handler) getClaims() *Claims {
 	return h.claims
 }
 
-// TokenValid reports whether the socket has a current, unexpired connect token.
-func (h *Handler) TokenValid() error {
-	_, err := h.validJwt()
-	return err
-}
-
 // validJwt returns the JWT for the websocket if it is still valid. Callers use
 // the returned token for every permission check while handling a message,
 // rather than loading it again.
