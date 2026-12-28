@@ -53,35 +53,31 @@ func TestFilesystem_Blocks_Symlinks(t *testing.T) {
 		panic(err)
 	}
 
-	g.Describe("Writefile", func() {
+	g.Describe("Write", func() {
 		g.It("cannot write to a file symlinked outside the root", func() {
-			r := bytes.NewReader([]byte("testing"))
-
-			err := fs.Writefile("symlinked.txt", r)
+			payload := []byte("testing")
+			err := fs.Write("symlinked.txt", bytes.NewReader(payload), int64(len(payload)), 0o644)
 			g.Assert(err).IsNotNil()
 			g.Assert(errors.Is(err, ErrBadPathResolution)).IsTrue("err is not ErrBadPathResolution")
 		})
 
 		g.It("cannot write to a non-existent file symlinked outside the root", func() {
-			r := bytes.NewReader([]byte("testing what the fuck"))
-
-			err := fs.Writefile("symlinked_does_not_exist.txt", r)
+			payload := []byte("testing what the fuck")
+			err := fs.Write("symlinked_does_not_exist.txt", bytes.NewReader(payload), int64(len(payload)), 0o644)
 			g.Assert(err).IsNotNil()
 			g.Assert(errors.Is(err, ErrBadPathResolution)).IsTrue("err is not ErrBadPathResolution")
 		})
 
 		g.It("cannot write to chained symlinks with target that does not exist outside the root", func() {
-			r := bytes.NewReader([]byte("testing what the fuck"))
-
-			err := fs.Writefile("symlinked_does_not_exist2.txt", r)
+			payload := []byte("testing what the fuck")
+			err := fs.Write("symlinked_does_not_exist2.txt", bytes.NewReader(payload), int64(len(payload)), 0o644)
 			g.Assert(err).IsNotNil()
 			g.Assert(errors.Is(err, ErrBadPathResolution)).IsTrue("err is not ErrBadPathResolution")
 		})
 
 		g.It("cannot write a file to a directory symlinked outside the root", func() {
-			r := bytes.NewReader([]byte("testing"))
-
-			err := fs.Writefile("external_dir/foo.txt", r)
+			payload := []byte("testing")
+			err := fs.Write("external_dir/foo.txt", bytes.NewReader(payload), int64(len(payload)), 0o644)
 			g.Assert(err).IsNotNil()
 			g.Assert(errors.Is(err, ErrBadPathResolution)).IsTrue("err is not ErrNotDirectory")
 		})

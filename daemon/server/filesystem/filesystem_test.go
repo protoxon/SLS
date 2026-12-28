@@ -116,7 +116,7 @@ func TestFilesystem_Openfile(t *testing.T) {
 	})
 }
 
-func TestFilesystem_Writefile(t *testing.T) {
+func TestFilesystem_Write(t *testing.T) {
 	g := Goblin(t)
 	fs, _ := NewFs()
 

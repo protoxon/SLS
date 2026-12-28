@@ -404,38 +404,6 @@ func (fs *Filesystem) checkNotDirectory(p string) error {
 	return nil
 }
 
-// Writefile writes a file to the system. If the file does not already exist one
-// will be created. This will also properly recalculate the disk space used by
-// the server when writing new files or modifying existing ones.
-//
-// DEPRECATED: use `Write` instead.
-func (fs *Filesystem) Writefile(p string, r io.Reader) error {
-	var currentSize int64
-	st, err := fs.StatInfo(p)
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return errors.Wrap(err, "server/filesystem: writefile: failed to stat file")
-	} else if err == nil {
-		if st.IsDir() {
-			return errors.WithStack(&Error{code: ErrCodeIsDirectory, resolved: ""})
-		}
-		currentSize = st.Size()
-	}
-
-	file, err := fs.Touch(p, os.O_RDWR|os.O_TRUNC)
-	if err != nil {
-		return fmt.Errorf("error touching file: %w", err)
-	}
-	defer file.Close()
-
-	n, err := io.Copy(file, r)
-	fs.adjustDisk(n - currentSize)
-
-	if err := fs.chownFile(p); err != nil {
-		return fmt.Errorf("error chowning file: %w", err)
-	}
-	return err
-}
-
 func (fs *Filesystem) Write(p string, r io.Reader, newSize int64, mode os.FileMode) error {
 	clean, err := cleanRelative(p)
 	if err != nil {
