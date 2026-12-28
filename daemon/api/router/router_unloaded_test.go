@@ -44,7 +44,7 @@ func TestUnloadedServerAnswersConflict(t *testing.T) {
 		t.Fatal(err)
 	}
 	manager := server.NewManager(&listingClient{servers: []models.ServerConfiguration{{
-		Id:                   "broken",
+		Id:                   "brokenserver",
 		ServerFolder:         "missing",
 		ProcessConfiguration: &process.ProcessConfiguration{},
 	}}})
@@ -57,7 +57,7 @@ func TestUnloadedServerAnswersConflict(t *testing.T) {
 		path string
 		want int
 	}{
-		{"/api/servers/broken/status", http.StatusConflict},
+		{"/api/servers/brokenserver/status", http.StatusConflict},
 		{"/api/servers/unknown/status", http.StatusNotFound},
 	}
 	for _, tc := range cases {

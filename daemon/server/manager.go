@@ -16,6 +16,7 @@ import (
 	"github.com/apex/log"
 	"github.com/docker/docker/client"
 	"github.com/gammazero/workerpool"
+	"github.com/protoxon/sls/controller/system/id"
 	"github.com/protoxon/sls/daemon/config"
 	"github.com/protoxon/sls/daemon/environment"
 	"github.com/protoxon/sls/daemon/environment/docker"
@@ -217,6 +218,9 @@ func (m *Manager) initServer(ctx context.Context, req models.ServerConfiguration
 	}
 	if existing, ok := m.Get(req.Id); ok && existing != nil {
 		return existing, nil
+	}
+	if !id.Valid(req.Id) {
+		return nil, errors.Wrap(ErrInvalidServerConfig, "invalid server id")
 	}
 	s, err := New(m.client)
 	if err != nil {

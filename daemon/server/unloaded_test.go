@@ -52,20 +52,20 @@ func unloadedTestConfig(id, folder string) models.ServerConfiguration {
 func TestSyncRecordsServersThatFailToLoad(t *testing.T) {
 	m, _ := unloadedTestManager(t)
 	m.loadConfigs(context.Background(), []models.ServerConfiguration{
-		unloadedTestConfig("ok", "paper/1"),
-		unloadedTestConfig("broken", "paper/2"),
+		unloadedTestConfig("okserver0001", "paper/1"),
+		unloadedTestConfig("brokenserver", "paper/2"),
 	})
 
-	if _, ok := m.Get("ok"); !ok {
+	if _, ok := m.Get("okserver0001"); !ok {
 		t.Fatal("server with a base folder was not loaded")
 	}
-	if m.LoadError("ok") != nil {
+	if m.LoadError("okserver0001") != nil {
 		t.Fatal("loaded server is recorded as unloaded")
 	}
-	if _, ok := m.Get("broken"); ok {
+	if _, ok := m.Get("brokenserver"); ok {
 		t.Fatal("server without a base folder was loaded")
 	}
-	err := m.LoadError("broken")
+	err := m.LoadError("brokenserver")
 	if err == nil {
 		t.Fatal("failed server was not recorded")
 	}
@@ -76,26 +76,26 @@ func TestSyncRecordsServersThatFailToLoad(t *testing.T) {
 
 func TestLoadForDeleteLoadsServerWithoutBaseFolder(t *testing.T) {
 	m, _ := unloadedTestManager(t)
-	m.loadConfigs(context.Background(), []models.ServerConfiguration{unloadedTestConfig("broken", "paper/2")})
+	m.loadConfigs(context.Background(), []models.ServerConfiguration{unloadedTestConfig("brokenserver", "paper/2")})
 
 	if _, ok := m.LoadForDelete(context.Background(), "unknown"); ok {
 		t.Fatal("loaded a server the controller does not list")
 	}
-	s, ok := m.LoadForDelete(context.Background(), "broken")
+	s, ok := m.LoadForDelete(context.Background(), "brokenserver")
 	if !ok || s == nil {
 		t.Fatal("server without a base folder could not be loaded for delete")
 	}
-	if got, ok := m.Get("broken"); !ok || got != s {
+	if got, ok := m.Get("brokenserver"); !ok || got != s {
 		t.Fatal("server loaded for delete is not in the manager")
 	}
-	if m.LoadError("broken") != nil {
+	if m.LoadError("brokenserver") != nil {
 		t.Fatal("server loaded for delete is still recorded as unloaded")
 	}
 }
 
 func TestRetryLoadsServerOnceItCanLoad(t *testing.T) {
 	m, root := unloadedTestManager(t)
-	m.loadConfigs(context.Background(), []models.ServerConfiguration{unloadedTestConfig("broken", "paper/2")})
+	m.loadConfigs(context.Background(), []models.ServerConfiguration{unloadedTestConfig("brokenserver", "paper/2")})
 	r := newUnloadedRetrier(m)
 	start := time.Now()
 	at := func(d time.Duration) []*Server { return r.pass(context.Background(), start.Add(d)) }
@@ -106,7 +106,7 @@ func TestRetryLoadsServerOnceItCanLoad(t *testing.T) {
 	if got := at(r.start); len(got) != 0 {
 		t.Fatal("loaded a server whose base folder is still missing")
 	}
-	if m.LoadError("broken") == nil {
+	if m.LoadError("brokenserver") == nil {
 		t.Fatal("failed retry dropped the unloaded entry")
 	}
 	if err := os.MkdirAll(filepath.Join(root, "servers", "paper", "2"), 0o755); err != nil {
@@ -116,20 +116,20 @@ func TestRetryLoadsServerOnceItCanLoad(t *testing.T) {
 		t.Fatal("retried before the doubled delay passed")
 	}
 	got := at(3 * r.start)
-	if len(got) != 1 || got[0].ID() != "broken" {
-		t.Fatalf("retry loaded %d servers, want broken", len(got))
+	if len(got) != 1 || got[0].ID() != "brokenserver" {
+		t.Fatalf("retry loaded %d servers, want brokenserver", len(got))
 	}
-	if _, ok := m.Get("broken"); !ok {
+	if _, ok := m.Get("brokenserver"); !ok {
 		t.Fatal("retried server is not in the manager")
 	}
-	if m.LoadError("broken") != nil {
+	if m.LoadError("brokenserver") != nil {
 		t.Fatal("retried server is still recorded as unloaded")
 	}
 }
 
 func TestRetryForgetsServersSyncNoLongerLists(t *testing.T) {
 	m, _ := unloadedTestManager(t)
-	m.loadConfigs(context.Background(), []models.ServerConfiguration{unloadedTestConfig("gone", "paper/2")})
+	m.loadConfigs(context.Background(), []models.ServerConfiguration{unloadedTestConfig("xoneserver01", "paper/2")})
 	r := newUnloadedRetrier(m)
 	r.pass(context.Background(), time.Now())
 	m.loadConfigs(context.Background(), nil)
@@ -142,21 +142,21 @@ func TestRetryForgetsServersSyncNoLongerLists(t *testing.T) {
 func TestNextSyncClearsUnloaded(t *testing.T) {
 	m, root := unloadedTestManager(t)
 	m.loadConfigs(context.Background(), []models.ServerConfiguration{
-		unloadedTestConfig("fixed", "paper/2"),
-		unloadedTestConfig("dropped", "paper/3"),
+		unloadedTestConfig("fxedserver01", "paper/2"),
+		unloadedTestConfig("xroppedserve", "paper/3"),
 	})
 	if err := os.MkdirAll(filepath.Join(root, "servers", "paper", "2"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
-	m.loadConfigs(context.Background(), []models.ServerConfiguration{unloadedTestConfig("fixed", "paper/2")})
-	if _, ok := m.Get("fixed"); !ok {
+	m.loadConfigs(context.Background(), []models.ServerConfiguration{unloadedTestConfig("fxedserver01", "paper/2")})
+	if _, ok := m.Get("fxedserver01"); !ok {
 		t.Fatal("server was not loaded once its base folder existed")
 	}
-	if m.LoadError("fixed") != nil {
+	if m.LoadError("fxedserver01") != nil {
 		t.Fatal("loaded server is still recorded as unloaded")
 	}
-	if m.LoadError("dropped") != nil {
+	if m.LoadError("xroppedserve") != nil {
 		t.Fatal("server the controller no longer lists is still recorded")
 	}
 }

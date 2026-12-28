@@ -11,6 +11,7 @@ import (
 
 	"emperror.dev/errors"
 	"github.com/apex/log"
+	"github.com/protoxon/sls/controller/system/id"
 	"github.com/protoxon/sls/daemon/config"
 	"github.com/protoxon/sls/daemon/environment"
 	"github.com/protoxon/sls/daemon/models"
@@ -435,6 +436,15 @@ func (s *Server) Sync() error {
 // can be called from scoped where the server may not be fully initialized,
 // therefore other things like the filesystem and environment may not exist yet.
 func (s *Server) SyncWithConfiguration(cfg models.ServerConfiguration) error {
+	// Only accept a 12-character server ID, and never allow it to change once the
+	// server has been created.
+	if !id.Valid(cfg.Id) {
+		return errors.Wrap(ErrInvalidServerConfig, "configuration contains an invalid server id")
+	}
+	if sid := s.ID(); sid != "" && sid != cfg.Id {
+		return errors.New("server: configuration is for a different server")
+	}
+
 	s.Lock()
 	s.procConfig = cfg.ProcessConfiguration
 	s.cfg.mu.Lock()

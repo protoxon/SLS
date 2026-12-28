@@ -24,3 +24,16 @@ func New() string {
 	// Return the generated id
 	return sb.String()
 }
+
+// Valid reports whether id is exactly 12 characters from the SLS charset.
+func Valid(id string) bool {
+	if len(id) != length {
+		return false
+	}
+	for i := 0; i < len(id); i++ {
+		if !strings.ContainsRune(charset, rune(id[i])) {
+			return false
+		}
+	}
+	return true
+}
