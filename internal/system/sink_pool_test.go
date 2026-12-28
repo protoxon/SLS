@@ -186,6 +186,50 @@ func TestSink(t *testing.T) {
 			g.Assert(<-ch).Equal([]byte("iteration 99"))
 			g.Assert(len(ch)).Equal(0)
 		})
+
+		g.It("preserves FIFO order on ring-buffer eviction", func() {
+			ch := make(chan []byte, 4)
+			pool.On(ch)
+
+			for i := 0; i < 100; i++ {
+				pool.Push([]byte(fmt.Sprintf("iteration %d", i)))
+			}
+
+			g.Assert(MutexLocked(&pool.mu)).IsFalse()
+			g.Assert(len(ch)).Equal(4)
+			g.Assert(<-ch).Equal([]byte("iteration 96"))
+			g.Assert(<-ch).Equal([]byte("iteration 97"))
+			g.Assert(<-ch).Equal([]byte("iteration 98"))
+			g.Assert(<-ch).Equal([]byte("iteration 99"))
+			g.Assert(len(ch)).Equal(0)
+		})
+
+		g.It("handles concurrent pushes safely", func() {
+			ch := make(chan []byte, 4)
+			pool.On(ch)
+
+			var wg sync.WaitGroup
+			for i := 0; i < 8; i++ {
+				wg.Add(1)
+				go func(id int) {
+					defer wg.Done()
+					for j := 0; j < 25; j++ {
+						pool.Push([]byte(fmt.Sprintf("%d-%d", id, j)))
+					}
+				}(i)
+			}
+			wg.Wait()
+
+			g.Assert(len(ch)).Equal(4)
+		})
+
+		g.It("skips nil sinks", func() {
+			ch := make(chan []byte, 1)
+			pool.On(nil)
+			pool.On(ch)
+			pool.Push([]byte("test"))
+			g.Assert(<-ch).Equal([]byte("test"))
+		})
 	})
 
 	g.Describe("SinkPool#Destroy", func() {
