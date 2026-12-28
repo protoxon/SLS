@@ -118,12 +118,13 @@ func (fs *Filesystem) DiskUsage(allowStaleValue bool) (int64, error) {
 		// If we are now allowing a stale response go ahead  and perform the lookup and return the fresh
 		// value. This is a blocking operation to the calling process.
 		if !allowStaleValue {
-			return fs.updateCachedDiskUsage()
-		} else if !fs.lookupInProgress.Load() {
+			return fs.refreshDiskUsage()
+		} else if fs.lookupInProgress.CompareAndSwap(false, true) {
 			// Otherwise, if we allow a stale value and there isn't a valid item in the cache and we aren't
 			// currently performing a lookup, just do the disk usage calculation in the background.
 			go func(fs *Filesystem) {
-				if _, err := fs.updateCachedDiskUsage(); err != nil {
+				defer fs.lookupInProgress.Store(false)
+				if _, err := fs.refreshDiskUsage(); err != nil {
 					log.WithField("root", fs.Path()).WithField("error", err).Warn("failed to update fs disk usage from within routine")
 				}
 			}(fs)
@@ -134,19 +135,43 @@ func (fs *Filesystem) DiskUsage(allowStaleValue bool) (int64, error) {
 	return fs.unixFS.Usage(), nil
 }
 
+// refreshDiskUsage updates the currently used disk space for a server, unless
+// another lookup finished while this one was waiting for it.
+func (fs *Filesystem) refreshDiskUsage() (int64, error) {
+	fs.lookupMu.Lock()
+	defer fs.lookupMu.Unlock()
+
+	if fs.lastLookupTime.Get().After(time.Now().Add(time.Second * fs.diskCheckInterval * -1)) {
+		return fs.unixFS.Usage(), nil
+	}
+	return fs.walkDiskUsage()
+}
+
 // Updates the currently used disk space for a server.
 func (fs *Filesystem) updateCachedDiskUsage() (int64, error) {
 	// Obtain an exclusive lock on this process so that we don't unintentionally run it at the same
-	// time as another running process. Once the lock is available it'll read from the cache for the
-	// second call rather than hitting the disk in parallel.
-	fs.mu.Lock()
-	defer fs.mu.Unlock()
+	// time as another running process.
+	fs.lookupMu.Lock()
+	defer fs.lookupMu.Unlock()
 
+	return fs.walkDiskUsage()
+}
+
+// walkDiskUsage walks the disk and updates the cached usage. The caller must
+// hold lookupMu.
+func (fs *Filesystem) walkDiskUsage() (int64, error) {
 	// Signal that we're currently updating the disk size so that other calls to the disk checking
 	// functions can determine if they should queue up additional calls to this function. Ensure that
 	// we always set this back to "false" when this process is done executing.
 	fs.lookupInProgress.Store(true)
 	defer fs.lookupInProgress.Store(false)
+
+	// Writes are not blocked while walking the directory, so keep track of the space reserved for
+	// writes that are in progress at any point during the walk.
+	fs.mu.Lock()
+	fs.walking = true
+	fs.walkReserved = fs.reserved
+	fs.mu.Unlock()
 
 	// If there is no size its either because there is no data (in which case running this function
 	// will have effectively no impact), or there is nothing in the cache, in which case we need to
@@ -154,14 +179,17 @@ func (fs *Filesystem) updateCachedDiskUsage() (int64, error) {
 	// the cache once we've gotten it.
 	size, err := fs.DirectorySize(fs.Path())
 
+	fs.mu.Lock()
+	usage := size + fs.walkReserved
+	fs.walking = false
 	// Always cache the size, even if there is an error. We want to always return that value
 	// so that we don't cause an endless loop of determining the disk size if there is a temporary
 	// error encountered.
 	fs.lastLookupTime.Set(time.Now())
+	fs.unixFS.SetUsage(usage)
+	fs.mu.Unlock()
 
-	fs.unixFS.SetUsage(size)
-
-	return size, err
+	return usage, err
 }
 
 // DirectorySize calculates the size of a directory and its descendants.
@@ -270,6 +298,47 @@ func (fs *Filesystem) HasSpaceFor(size int64) error {
 		return newFilesystemError(ErrCodeDiskSpace, nil)
 	}
 	return nil
+}
+
+// reserveDisk reserves space for a write that is about to happen, returning an
+// error if there is not enough space available. Writes happening at the same time
+// therefore cannot each use the space that is left. Every reservation must be
+// followed by a call to releaseDisk once the write is finished.
+func (fs *Filesystem) reserveDisk(size int64) error {
+	if size <= 0 {
+		return nil
+	}
+
+	fs.mu.Lock()
+	defer fs.mu.Unlock()
+
+	if err := fs.HasSpaceFor(size); err != nil {
+		return err
+	}
+	fs.unixFS.Add(size)
+	fs.reserved += size
+	if fs.walking {
+		fs.walkReserved += size
+	}
+	return nil
+}
+
+// releaseDisk finishes a write that reserved space with reserveDisk, replacing
+// the reserved space with the amount the write actually changed the disk usage
+// by.
+func (fs *Filesystem) releaseDisk(reserved int64, used int64) {
+	if reserved < 0 {
+		reserved = 0
+	}
+
+	fs.mu.Lock()
+	defer fs.mu.Unlock()
+
+	fs.reserved -= reserved
+	if fs.walking {
+		fs.walkReserved = max(fs.walkReserved-reserved, 0)
+	}
+	fs.unixFS.Add(used - reserved)
 }
 
 // Updates the disk usage for the Filesystem instance.

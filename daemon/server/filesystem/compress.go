@@ -246,19 +246,17 @@ func (fs *Filesystem) extractStream(ctx context.Context, opts extractStreamOptio
 		for {
 			n, err := reader.Read(buf)
 			if n > 0 {
-
-				// Check quota before writing the chunk
-				if quotaErr := fs.HasSpaceFor(int64(n)); quotaErr != nil {
+				// Reserve quota before writing the chunk so concurrent writes
+				// cannot each use the space that is left.
+				if quotaErr := fs.reserveDisk(int64(n)); quotaErr != nil {
 					return quotaErr
 				}
 
-				// Write the chunk
-				if _, writeErr := f.Write(buf[:n]); writeErr != nil {
+				written, writeErr := f.Write(buf[:n])
+				fs.releaseDisk(int64(n), int64(written))
+				if writeErr != nil {
 					return writeErr
 				}
-
-				// Add to quota
-				fs.addDisk(int64(n))
 			}
 
 			if err != nil {
