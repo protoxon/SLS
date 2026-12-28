@@ -16,10 +16,10 @@ import (
 	"emperror.dev/errors"
 	"github.com/apex/log"
 	"github.com/gabriel-vasile/mimetype"
-	ignore "github.com/sabhiram/go-gitignore"
 	"github.com/protoxon/sls/daemon/config"
 	"github.com/protoxon/sls/daemon/environment"
 	"github.com/protoxon/sls/daemon/internal/ufs"
+	ignore "github.com/sabhiram/go-gitignore"
 )
 
 type Filesystem struct {
@@ -515,6 +515,9 @@ func (fs *Filesystem) Copy(p string) error {
 	// Do not use CopyBuffer here, it is wasteful as the file implements
 	// io.ReaderFrom, which causes it to not use the buffer anyways.
 	n, err := io.Copy(dst, io.LimitReader(source, currentSize))
+	if cerr := dst.Close(); err == nil {
+		err = cerr
+	}
 	fs.unixFS.Add(n)
 
 	if !fs.isTest {
