@@ -60,6 +60,29 @@ func (s *Server) Config() *Configuration {
 	return &s.cfg
 }
 
+// snapshot returns a copy of the configuration that is read while holding the
+// lock, so it is consistent and safe to use without holding the lock.
+func (c *Configuration) snapshot() Configuration {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return Configuration{
+		Meta:                  c.Meta,
+		Suspended:             c.Suspended,
+		SkipInstallScripts:    c.SkipInstallScripts,
+		Invocation:            c.Invocation,
+		EnvVars:               c.EnvVars,
+		Labels:                c.Labels,
+		Allocations:           c.Allocations,
+		Build:                 c.Build,
+		CrashDetectionEnabled: c.CrashDetectionEnabled,
+		Mounts:                c.Mounts,
+		VolumeMounts:          c.VolumeMounts,
+		Copy:                  c.Copy,
+		Container:             c.Container,
+		SoftwareVersion:       c.SoftwareVersion,
+	}
+}
+
 // DiskSpace returns the amount of disk space available to a server in bytes.
 func (s *Server) DiskSpace() int64 {
 	s.cfg.mu.RLock()

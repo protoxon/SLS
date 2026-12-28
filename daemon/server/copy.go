@@ -17,14 +17,32 @@ import (
 // root/allowed mounts; Target is relative to the server filesystem. Called after
 // the overlay is mounted so files land in the visible merged fs.
 func (s *Server) PerformCopy() error {
-	copyList := s.Config().Copy
+	copyList := s.cfg.snapshot().Copy
 	if len(copyList) == 0 {
 		return nil
 	}
 
 	cfg := config.Get()
 	rootDir := cfg.System.RootDirectory
-	allowed := cfg.System.AllowedMounts
+	resolvedRoot, err := resolveMountPath(rootDir, cfg.System.User.Uid)
+	if err != nil {
+		s.Log().WithError(err).WithField("root", rootDir).Warn("copy: failed to resolve SLS root")
+		return nil
+	}
+
+	var allowed []string
+	for _, a := range cfg.System.AllowedMounts {
+		resolved, err := resolveMountPath(a, cfg.System.User.Uid)
+		if err != nil {
+			s.Log().WithField("allowed_mount", a).WithField("error", err).Warn("copy: ignoring allowed mount point")
+			continue
+		}
+		if resolved == "/" && filepath.Clean(a) != "/" {
+			s.Log().WithField("allowed_mount", a).Warn("copy: ignoring allowed mount point, it resolves to the root directory")
+			continue
+		}
+		allowed = append(allowed, resolved)
+	}
 
 	for _, entry := range copyList {
 		sourceSpec := strings.TrimSpace(entry.Source)
@@ -36,7 +54,6 @@ func (s *Server) PerformCopy() error {
 
 		var absSource string
 		if filepath.IsAbs(sourceSpec) {
-			var err error
 			absSource, err = filepath.Abs(filepath.Clean(sourceSpec))
 			if err != nil {
 				s.Log().WithError(err).WithField("source", sourceSpec).Warn("copy: failed to resolve source")
@@ -46,8 +63,13 @@ func (s *Server) PerformCopy() error {
 			absSource = filepath.Join(rootDir, filepath.Clean(sourceSpec))
 		}
 
-		if !isCopySourceAllowed(absSource, rootDir, allowed) {
-			s.Log().WithField("source", absSource).Warn("copy: source path not under SLS root or allowed_mounts, skipping")
+		resolved, err := resolveMountPath(absSource, cfg.System.User.Uid)
+		if err != nil {
+			s.Log().WithError(err).WithField("source", absSource).Warn("copy: failed to resolve source")
+			continue
+		}
+		if !isCopySourceAllowed(resolved, resolvedRoot, allowed) {
+			s.Log().WithField("source", resolved).Warn("copy: source path not under SLS root or allowed_mounts, skipping")
 			continue
 		}
 
@@ -57,8 +79,8 @@ func (s *Server) PerformCopy() error {
 			continue
 		}
 
-		if err := copyPath(s.Filesystem(), s.Log(), absSource, targetClean); err != nil {
-			s.Log().WithError(err).WithField("source", absSource).WithField("target", targetClean).Warn("copy: failed to copy")
+		if err := copyPath(s.Filesystem(), s.Log(), resolved, targetClean); err != nil {
+			s.Log().WithError(err).WithField("source", resolved).WithField("target", targetClean).Warn("copy: failed to copy")
 			continue
 		}
 
@@ -70,15 +92,16 @@ func (s *Server) PerformCopy() error {
 	return nil
 }
 
-func isCopySourceAllowed(absSource, rootDir string, allowed []string) bool {
-	rootAbs, err := filepath.Abs(filepath.Clean(rootDir))
-	if err != nil {
-		return false
-	}
-	if filesystem.WithinPath(absSource, rootAbs) {
+func isCopySourceAllowed(resolvedSource, resolvedRoot string, allowed []string) bool {
+	if isAllowedMountSource(resolvedSource, resolvedRoot) {
 		return true
 	}
-	return isSourceAllowed(absSource, allowed)
+	for _, a := range allowed {
+		if isAllowedMountSource(resolvedSource, a) {
+			return true
+		}
+	}
+	return false
 }
 
 func copyPath(fsys *filesystem.Filesystem, log *log.Entry, src, dst string) error {
