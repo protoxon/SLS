@@ -8,8 +8,9 @@ import (
 
 	"emperror.dev/errors"
 	"github.com/apex/log"
-	"github.com/docker/docker/api/types/container"
-	"github.com/docker/docker/client"
+	cerrdefs "github.com/containerd/errdefs"
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/client"
 	"github.com/protoxon/sls/daemon/environment"
 	"github.com/protoxon/sls/daemon/remote"
 )
@@ -24,8 +25,8 @@ import (
 // is running does not result in the server becoming un-bootable.
 func (e *Environment) OnBeforeStart(ctx context.Context) error {
 	// Always destroy and re-create the server container to ensure that synced data from controller is used.
-	if err := e.client.ContainerRemove(ctx, e.Id, container.RemoveOptions{RemoveVolumes: true}); err != nil {
-		if !client.IsErrNotFound(err) {
+	if _, err := e.client.ContainerRemove(ctx, e.Id, client.ContainerRemoveOptions{RemoveVolumes: true}); err != nil {
+		if !cerrdefs.IsNotFound(err) {
 			return errors.WrapIf(err, "environment/docker: failed to remove container during pre-boot")
 		}
 	}
@@ -67,13 +68,13 @@ func (e *Environment) Start(ctx context.Context) error {
 		// Do nothing if the container is not found, we just don't want to continue
 		// to the next block of code here. This check was inlined here to guard against
 		// a nil-pointer when checking c.State below.
-		if !client.IsErrNotFound(err) {
+		if !cerrdefs.IsNotFound(err) {
 			return errors.WrapIf(err, "environment/docker: failed to inspect container")
 		}
 	} else {
 		// If the server is running update our state and continue on with the attach.
 		// If the container is paused, sync state and return so the caller can use Unpause.
-		if c.State.Running {
+		if c.State != nil && c.State.Running {
 			if c.State.Paused {
 				e.SetState(environment.ProcessPausedState)
 				return errors.New("environment/docker: container is paused, use unpause to resume")
@@ -122,7 +123,8 @@ func (e *Environment) Start(ctx context.Context) error {
 		return errors.WrapIf(err, "environment/docker: failed to attach to container")
 	}
 
-	if err := e.client.ContainerStart(actx, e.Id, container.StartOptions{}); err != nil {
+	if _, err := e.client.ContainerStart(actx, e.Id, client.ContainerStartOptions{}); err != nil {
+		e.closeStream()
 		return errors.WrapIf(err, "environment/docker: failed to start container")
 	}
 
@@ -193,10 +195,10 @@ func (e *Environment) Stop(ctx context.Context) error {
 	// rather than forcefully terminating it.  Value is in seconds, but -1 is
 	// treated as indefinitely.
 	timeout := -1
-	if err := e.client.ContainerStop(ctx, e.Id, container.StopOptions{Timeout: &timeout}); err != nil {
+	if _, err := e.client.ContainerStop(ctx, e.Id, client.ContainerStopOptions{Timeout: &timeout}); err != nil {
 		// If the container does not exist just mark the process as stopped and return without
 		// an error.
-		if client.IsErrNotFound(err) {
+		if cerrdefs.IsNotFound(err) {
 			e.SetStream(nil)
 			e.SetState(environment.ProcessOfflineState)
 			return nil
@@ -249,7 +251,9 @@ func (e *Environment) WaitForStop(ctx context.Context, duration time.Duration, t
 	// Block the return of this function until the container as been marked as no
 	// longer running. If this wait does not end by the time seconds have passed,
 	// attempt to terminate the container, or return an error.
-	ok, errChan := e.client.ContainerWait(tctx, e.Id, container.WaitConditionNotRunning)
+	wait := e.client.ContainerWait(tctx, e.Id, client.ContainerWaitOptions{
+		Condition: container.WaitConditionNotRunning,
+	})
 	select {
 	case <-ctx.Done():
 		if err := ctx.Err(); err != nil {
@@ -258,10 +262,10 @@ func (e *Environment) WaitForStop(ctx context.Context, duration time.Duration, t
 			}
 			return err
 		}
-	case err := <-errChan:
+	case err := <-wait.Error:
 		// If the error stems from the container not existing there is no point in wasting
 		// CPU time to then try and terminate it.
-		if err == nil || client.IsErrNotFound(err) {
+		if err == nil || cerrdefs.IsNotFound(err) {
 			return nil
 		}
 		if terminate {
@@ -271,7 +275,7 @@ func (e *Environment) WaitForStop(ctx context.Context, duration time.Duration, t
 			return doTermination("wait")
 		}
 		return errors.WrapIf(err, "environment/docker: error waiting on container to enter \"not-running\" state")
-	case <-ok:
+	case <-wait.Result:
 	}
 
 	return nil
@@ -283,13 +287,13 @@ func (e *Environment) SignalContainer(ctx context.Context, signal string) error 
 	if err != nil {
 		// Treat missing containers as an okay error state, means it is obviously
 		// already terminated at this point.
-		if client.IsErrNotFound(err) {
+		if cerrdefs.IsNotFound(err) {
 			return nil
 		}
 		return errors.WithStack(err)
 	}
 
-	if !c.State.Running {
+	if c.State == nil || !c.State.Running {
 		// If the container is not running, but we're not already in a stopped state go ahead
 		// and update things to indicate we should be completely stopped now. Set to stopping
 		// first so crash detection is not triggered.
@@ -303,7 +307,7 @@ func (e *Environment) SignalContainer(ctx context.Context, signal string) error 
 
 	// We set it to stopping than offline to prevent crash detection from being triggered.
 	e.SetState(environment.ProcessStoppingState)
-	if err := e.client.ContainerKill(ctx, e.Id, signal); err != nil && !client.IsErrNotFound(err) {
+	if _, err := e.client.ContainerKill(ctx, e.Id, client.ContainerKillOptions{Signal: signal}); err != nil && !cerrdefs.IsNotFound(err) {
 		return errors.WithStack(err)
 	}
 
@@ -330,18 +334,18 @@ func (e *Environment) Terminate(ctx context.Context, signal string) error {
 func (e *Environment) Pause(ctx context.Context) error {
 	c, err := e.ContainerInspect(ctx)
 	if err != nil {
-		if client.IsErrNotFound(err) {
+		if cerrdefs.IsNotFound(err) {
 			return nil
 		}
 		return errors.WithStack(err)
 	}
-	if !c.State.Running || c.State.Paused {
-		if c.State.Paused {
+	if c.State == nil || !c.State.Running || c.State.Paused {
+		if c.State != nil && c.State.Paused {
 			e.SetState(environment.ProcessPausedState)
 		}
 		return nil
 	}
-	if err := e.client.ContainerPause(ctx, e.Id); err != nil && !client.IsErrNotFound(err) {
+	if _, err := e.client.ContainerPause(ctx, e.Id, client.ContainerPauseOptions{}); err != nil && !cerrdefs.IsNotFound(err) {
 		return errors.WrapIf(err, "environment/docker: cannot pause container")
 	}
 	e.SetState(environment.ProcessPausedState)
@@ -352,18 +356,18 @@ func (e *Environment) Pause(ctx context.Context) error {
 func (e *Environment) Unpause(ctx context.Context) error {
 	c, err := e.ContainerInspect(ctx)
 	if err != nil {
-		if client.IsErrNotFound(err) {
+		if cerrdefs.IsNotFound(err) {
 			return nil
 		}
 		return errors.WithStack(err)
 	}
-	if !c.State.Paused {
-		if c.State.Running {
+	if c.State == nil || !c.State.Paused {
+		if c.State != nil && c.State.Running {
 			e.SetState(environment.ProcessRunningState)
 		}
 		return nil
 	}
-	if err := e.client.ContainerUnpause(ctx, e.Id); err != nil && !client.IsErrNotFound(err) {
+	if _, err := e.client.ContainerUnpause(ctx, e.Id, client.ContainerUnpauseOptions{}); err != nil && !cerrdefs.IsNotFound(err) {
 		return errors.WrapIf(err, "environment/docker: cannot unpause container")
 	}
 	e.SetState(environment.ProcessRunningState)

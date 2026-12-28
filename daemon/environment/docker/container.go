@@ -14,11 +14,9 @@ import (
 	"emperror.dev/errors"
 	"github.com/apex/log"
 	"github.com/containerd/errdefs"
-	"github.com/docker/docker/api/types/container"
-	"github.com/docker/docker/api/types/image"
-	"github.com/docker/docker/api/types/mount"
-	"github.com/docker/docker/api/types/network"
-	"github.com/docker/docker/client"
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/api/types/mount"
+	"github.com/moby/moby/client"
 	"github.com/protoxon/sls/daemon/config"
 	"github.com/protoxon/sls/daemon/environment"
 	"github.com/protoxon/sls/daemon/system"
@@ -55,7 +53,7 @@ func (e *Environment) Attach(ctx context.Context) error {
 		return nil
 	}
 
-	opts := container.AttachOptions{
+	opts := client.ContainerAttachOptions{
 		Stdin:  true,
 		Stdout: true,
 		Stderr: true,
@@ -66,7 +64,7 @@ func (e *Environment) Attach(ctx context.Context) error {
 	if st, err := e.client.ContainerAttach(ctx, e.Id, opts); err != nil {
 		return errors.WrapIf(err, "environment/docker: error while attaching to container")
 	} else {
-		e.SetStream(&st)
+		e.SetStream(&st.HijackedResponse)
 	}
 
 	go func() {
@@ -188,8 +186,9 @@ func (e *Environment) InSituUpdate() error {
 	// for removing memory limits, a container must be re-created.
 	//
 	// @see https://github.com/moby/moby/issues/41946
-	if _, err := e.client.ContainerUpdate(ctx, e.Id, container.UpdateConfig{
-		Resources: e.Configuration.Limits().AsContainerResources(),
+	resources := e.Configuration.Limits().AsContainerResources()
+	if _, err := e.client.ContainerUpdate(ctx, e.Id, client.ContainerUpdateOptions{
+		Resources: &resources,
 	}); err != nil {
 		return errors.Wrap(err, "environment/docker: could not update container")
 	}
@@ -277,13 +276,13 @@ func (e *Environment) Create() error {
 		networkName := "ip-" + strings.ReplaceAll(strings.ReplaceAll(a.DefaultMapping.Ip, ".", "-"), ":", "-")
 		networkMode = container.NetworkMode(networkName)
 
-		if _, err := e.client.NetworkInspect(ctx, networkName, network.InspectOptions{}); err != nil {
+		if _, err := e.client.NetworkInspect(ctx, networkName, client.NetworkInspectOptions{}); err != nil {
 			if !errdefs.IsNotFound(err) {
 				return err
 			}
 
 			enableIPv6 := false
-			if _, err := e.client.NetworkCreate(ctx, networkName, network.CreateOptions{
+			if _, err := e.client.NetworkCreate(ctx, networkName, client.NetworkCreateOptions{
 				Driver:     "bridge",
 				EnableIPv6: &enableIPv6,
 				Internal:   false,
@@ -318,7 +317,7 @@ func (e *Environment) Create() error {
 		// from controller.
 		Resources: e.Configuration.Limits().AsContainerResources(),
 
-		DNS: cfg.Docker.Network.Dns,
+		DNS: cfg.Docker.Network.DnsAddrs(),
 
 		// Configure logging for the container to make it easier on the Daemon to grab
 		// the server output. Ensure that we don't use too much space on the host machine
@@ -336,7 +335,11 @@ func (e *Environment) Create() error {
 		UsernsMode:  container.UsernsMode(cfg.Docker.UsernsMode),
 	}
 
-	if _, err := e.client.ContainerCreate(ctx, conf, hostConf, nil, nil, e.Id); err != nil {
+	if _, err := e.client.ContainerCreate(ctx, client.ContainerCreateOptions{
+		Config:     conf,
+		HostConfig: hostConf,
+		Name:       e.Id,
+	}); err != nil {
 		return errors.Wrap(err, "environment/docker: failed to create container")
 	}
 
@@ -349,7 +352,7 @@ func (e *Environment) Destroy() error {
 	// We set it to stopping than offline to prevent crash detection from being triggered.
 	e.SetState(environment.ProcessStoppingState)
 
-	err := e.client.ContainerRemove(context.Background(), e.Id, container.RemoveOptions{
+	_, err := e.client.ContainerRemove(context.Background(), e.Id, client.ContainerRemoveOptions{
 		RemoveVolumes: true,
 		RemoveLinks:   false,
 		Force:         true,
@@ -472,7 +475,7 @@ func (e *Environment) sendCommandContext(ctx context.Context, c string) error {
 // is running or not, it will simply try to read the last X bytes of the file
 // and return them.
 func (e *Environment) Readlog(lines int) ([]string, error) {
-	opts := container.LogsOptions{
+	opts := client.ContainerLogsOptions{
 		ShowStdout: true,
 		ShowStderr: true,
 	}
@@ -542,12 +545,12 @@ func (e *Environment) ensureImageExists(img string) error {
 }
 
 // ImageExistsLocally checks if the provided image tag already exists locally
-func ImageExistsLocally(ctx context.Context, client *client.Client, img string) (bool, error) {
-	images, err := client.ImageList(ctx, image.ListOptions{})
+func ImageExistsLocally(ctx context.Context, cli *client.Client, img string) (bool, error) {
+	images, err := cli.ImageList(ctx, client.ImageListOptions{})
 	if err != nil {
 		return false, errors.Wrap(err, "environment/docker: failed to list images")
 	}
-	for _, img2 := range images {
+	for _, img2 := range images.Items {
 		for _, t := range img2.RepoTags {
 			if t == img {
 				return true, nil

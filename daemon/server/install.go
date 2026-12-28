@@ -15,9 +15,9 @@ import (
 	"emperror.dev/errors"
 	"github.com/apex/log"
 	"github.com/containerd/errdefs"
-	"github.com/docker/docker/api/types/container"
-	"github.com/docker/docker/api/types/mount"
-	"github.com/docker/docker/client"
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/api/types/mount"
+	"github.com/moby/moby/client"
 	"github.com/protoxon/sls/daemon/config"
 	"github.com/protoxon/sls/daemon/environment"
 	"github.com/protoxon/sls/daemon/environment/docker"
@@ -182,11 +182,11 @@ func (ip *InstallationProcess) installContext() context.Context {
 
 // RemoveContainer removes the installation container for the server.
 func (ip *InstallationProcess) RemoveContainer() error {
-	err := ip.client.ContainerRemove(ip.installContext(), ip.Server.ID()+"_installer", container.RemoveOptions{
+	_, err := ip.client.ContainerRemove(ip.installContext(), ip.Server.ID()+"_installer", client.ContainerRemoveOptions{
 		RemoveVolumes: true,
 		Force:         true,
 	})
-	if err != nil && !client.IsErrNotFound(err) {
+	if err != nil && !errdefs.IsNotFound(err) {
 		return err
 	}
 	return nil
@@ -391,7 +391,7 @@ func (ip *InstallationProcess) GetLogPath() string {
 
 // writeFailedInstallLog writes container stdout/stderr to the install log when the script exits non-zero.
 func (ip *InstallationProcess) writeFailedInstallLog(ctx context.Context, containerID string, statusCode int64) {
-	reader, err := ip.client.ContainerLogs(ctx, containerID, container.LogsOptions{
+	reader, err := ip.client.ContainerLogs(ctx, containerID, client.ContainerLogsOptions{
 		ShowStdout: true,
 		ShowStderr: true,
 		Follow:     false,
@@ -424,13 +424,13 @@ func (ip *InstallationProcess) AfterExecute(containerId string) error {
 	defer ip.RemoveContainer()
 
 	ip.Server.Log().WithField("container_id", containerId).Debug("pulling installation logs for server")
-	reader, err := ip.client.ContainerLogs(ip.installContext(), containerId, container.LogsOptions{
+	reader, err := ip.client.ContainerLogs(ip.installContext(), containerId, client.ContainerLogsOptions{
 		ShowStdout: true,
 		ShowStderr: true,
 		Follow:     false,
 	})
 
-	if err != nil && !client.IsErrNotFound(err) {
+	if err != nil && !errdefs.IsNotFound(err) {
 		return err
 	}
 
@@ -544,7 +544,7 @@ func (ip *InstallationProcess) Execute() (string, error) {
 		Tmpfs: map[string]string{
 			"/tmp": "rw,exec,nosuid,size=" + tmpfsSize + "M",
 		},
-		DNS:         cfg.Docker.Network.Dns,
+		DNS:         cfg.Docker.Network.DnsAddrs(),
 		LogConfig:   cfg.Docker.ContainerLogConfig(),
 		NetworkMode: container.NetworkMode(cfg.Docker.Network.Mode),
 		UsernsMode:  container.UsernsMode(cfg.Docker.UsernsMode),
@@ -561,14 +561,18 @@ func (ip *InstallationProcess) Execute() (string, error) {
 		}
 	}()
 
-	r, err := ip.client.ContainerCreate(ctx, conf, hostConf, nil, nil, ip.Server.ID()+"_installer")
+	r, err := ip.client.ContainerCreate(ctx, client.ContainerCreateOptions{
+		Config:     conf,
+		HostConfig: hostConf,
+		Name:       ip.Server.ID() + "_installer",
+	})
 	if err != nil {
 		return "", err
 	}
 	ip.Server.SetInstallContainer(r.ID)
 
 	ip.Server.Log().WithField("container_id", r.ID).Info("running installation script for server in container")
-	if err := ip.client.ContainerStart(ctx, r.ID, container.StartOptions{}); err != nil {
+	if _, err := ip.client.ContainerStart(ctx, r.ID, client.ContainerStartOptions{}); err != nil {
 		return "", err
 	}
 
@@ -587,9 +591,11 @@ func (ip *InstallationProcess) Execute() (string, error) {
 		}
 	}(r.ID)
 
-	sChan, eChan := ip.client.ContainerWait(ctx, r.ID, container.WaitConditionNotRunning)
+	wait := ip.client.ContainerWait(ctx, r.ID, client.ContainerWaitOptions{
+		Condition: container.WaitConditionNotRunning,
+	})
 	select {
-	case err := <-eChan:
+	case err := <-wait.Error:
 		// Once the container has stopped running we can mark the install process as being completed.
 		if err == nil {
 			ip.Server.SetInstallStatus("exited")
@@ -597,7 +603,7 @@ func (ip *InstallationProcess) Execute() (string, error) {
 		} else {
 			return "", err
 		}
-	case res := <-sChan:
+	case res := <-wait.Result:
 		ip.Server.SetInstallExitCode(res.StatusCode)
 		ip.Server.SetInstallStatus("exited")
 		if res.StatusCode != 0 {
@@ -613,7 +619,7 @@ func (ip *InstallationProcess) Execute() (string, error) {
 // StreamOutput streams the output of the installation process to a log file in
 // the server configuration directory, as well as to a websocket listener
 func (ip *InstallationProcess) StreamOutput(ctx context.Context, id string) error {
-	opts := container.LogsOptions{ShowStdout: true, ShowStderr: true, Follow: true}
+	opts := client.ContainerLogsOptions{ShowStdout: true, ShowStderr: true, Follow: true}
 	reader, err := ip.client.ContainerLogs(ctx, id, opts)
 	if err != nil {
 		return err

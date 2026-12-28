@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"emperror.dev/errors"
-	"github.com/docker/docker/client"
+	"github.com/moby/moby/client"
 	"github.com/protoxon/sls/daemon/config"
 )
 
@@ -45,9 +45,9 @@ func (f *fakeDocker) client(t *testing.T) *client.Client {
 	}))
 	t.Cleanup(srv.Close)
 
-	cli, err := client.NewClientWithOpts(
+	cli, err := client.New(
 		client.WithHost("tcp://"+srv.Listener.Addr().String()),
-		client.WithVersion("1.45"),
+		client.WithAPIVersion("1.45"),
 	)
 	if err != nil {
 		t.Fatal(err)

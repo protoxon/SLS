@@ -10,8 +10,8 @@ import (
 	"github.com/apex/log"
 	"github.com/buger/jsonparser"
 	"github.com/containerd/platforms"
-	"github.com/docker/docker/api/types/image"
-	"github.com/docker/docker/client"
+	"github.com/moby/moby/client"
+	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 	"github.com/protoxon/sls/daemon/config"
 )
 
@@ -37,8 +37,8 @@ func registryAuthB64ForImage(img string) string {
 	return b64
 }
 
-func hostPlatformPullString() string {
-	return platforms.Format(platforms.DefaultSpec())
+func hostPlatform() ocispec.Platform {
+	return platforms.DefaultSpec()
 }
 
 // ErrPullStalled means Docker sent no pull progress for pullStallTimeout.
@@ -77,9 +77,9 @@ func PullImage(ctx context.Context, cli *client.Client, img string, onStatus fun
 }
 
 func pullImage(ctx context.Context, cli *client.Client, img string, onStatus func(status string)) error {
-	opts := image.PullOptions{
+	opts := client.ImagePullOptions{
 		All:          false,
-		Platform:     hostPlatformPullString(),
+		Platforms:    []ocispec.Platform{hostPlatform()},
 		RegistryAuth: registryAuthB64ForImage(img),
 	}
 	log.WithField("image", img).Info("pulling docker image")
@@ -124,12 +124,12 @@ func PullImageWithOfflineFallback(ctx context.Context, cli *client.Client, img s
 
 	listCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), fallbackListTimeout)
 	defer cancel()
-	images, ierr := cli.ImageList(listCtx, image.ListOptions{})
+	images, ierr := cli.ImageList(listCtx, client.ImageListOptions{})
 	if ierr != nil {
 		return errors.Wrapf(err, "environment/docker: failed to pull %q (checking local images also failed: %v)", img, ierr)
 	}
 
-	for _, im := range images {
+	for _, im := range images.Items {
 		for _, t := range im.RepoTags {
 			if t != img {
 				continue

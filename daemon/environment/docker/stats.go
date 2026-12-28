@@ -8,7 +8,8 @@ import (
 	"time"
 
 	"emperror.dev/errors"
-	"github.com/docker/docker/api/types/container"
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/client"
 	"github.com/protoxon/sls/daemon/environment"
 	"github.com/protoxon/sls/internal/stats"
 )
@@ -20,7 +21,7 @@ func (e *Environment) Uptime(ctx context.Context) (int64, error) {
 	if err != nil {
 		return 0, errors.Wrap(err, "environment: could not inspect container")
 	}
-	if !ins.State.Running {
+	if ins.State == nil || !ins.State.Running {
 		return 0, nil
 	}
 	started, err := time.Parse(time.RFC3339, ins.State.StartedAt)
@@ -40,7 +41,7 @@ func (e *Environment) pollResources(ctx context.Context) error {
 	e.log().Info("starting resource polling for container")
 	defer e.log().Debug("stopped resource polling for container")
 
-	stream, err := e.client.ContainerStats(ctx, e.Id, true)
+	stream, err := e.client.ContainerStats(ctx, e.Id, client.ContainerStatsOptions{Stream: true})
 	if err != nil {
 		return err
 	}

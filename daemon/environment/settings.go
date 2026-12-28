@@ -7,7 +7,7 @@ import (
 	"strconv"
 
 	"github.com/apex/log"
-	"github.com/docker/docker/api/types/container"
+	"github.com/moby/moby/api/types/container"
 	"github.com/protoxon/sls/daemon/config"
 	"github.com/protoxon/sls/internal/api"
 )

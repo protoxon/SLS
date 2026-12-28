@@ -10,8 +10,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/docker/docker/api/types/container"
-	"github.com/docker/docker/client"
+	cerrdefs "github.com/containerd/errdefs"
+	"github.com/moby/moby/client"
 	"github.com/protoxon/sls/daemon/config"
 	"github.com/protoxon/sls/daemon/environment"
 )
@@ -278,31 +278,31 @@ func (s *Server) enrichInstallInfoFromDocker(ctx context.Context, info *InstallI
 		return
 	}
 
-	inspect, err := cli.ContainerInspect(ctx, containerRef)
+	inspect, err := cli.ContainerInspect(ctx, containerRef, client.ContainerInspectOptions{})
 	if err != nil {
-		if client.IsErrNotFound(err) {
+		if cerrdefs.IsNotFound(err) {
 			return
 		}
 		return
 	}
 
-	info.ContainerID = inspect.ID
-	if info.ContainerName == "" && inspect.Name != "" {
-		info.ContainerName = inspect.Name
+	info.ContainerID = inspect.Container.ID
+	if info.ContainerName == "" && inspect.Container.Name != "" {
+		info.ContainerName = inspect.Container.Name
 	}
-	if inspect.State != nil {
-		info.Status = inspect.State.Status
-		code := int64(inspect.State.ExitCode)
-		if inspect.State.Status == "exited" || inspect.State.Status == "dead" {
+	if inspect.Container.State != nil {
+		info.Status = string(inspect.Container.State.Status)
+		code := int64(inspect.Container.State.ExitCode)
+		if inspect.Container.State.Status == "exited" || inspect.Container.State.Status == "dead" {
 			info.ExitCode = &code
 		}
-		if info.StartedAt == nil && inspect.State.StartedAt != "" {
-			if t, err := time.Parse(time.RFC3339Nano, inspect.State.StartedAt); err == nil && !t.IsZero() {
+		if info.StartedAt == nil && inspect.Container.State.StartedAt != "" {
+			if t, err := time.Parse(time.RFC3339Nano, inspect.Container.State.StartedAt); err == nil && !t.IsZero() {
 				info.StartedAt = &t
 			}
 		}
-		if info.FinishedAt == nil && inspect.State.FinishedAt != "" {
-			if t, err := time.Parse(time.RFC3339Nano, inspect.State.FinishedAt); err == nil && !t.IsZero() {
+		if info.FinishedAt == nil && inspect.Container.State.FinishedAt != "" {
+			if t, err := time.Parse(time.RFC3339Nano, inspect.Container.State.FinishedAt); err == nil && !t.IsZero() {
 				info.FinishedAt = &t
 			}
 		}
@@ -369,7 +369,7 @@ func readInstallLogsFromDocker(ctx context.Context, containerRef string, lines i
 		return nil, err
 	}
 
-	opts := container.LogsOptions{
+	opts := client.ContainerLogsOptions{
 		ShowStdout: true,
 		ShowStderr: true,
 	}
@@ -378,7 +378,7 @@ func readInstallLogsFromDocker(ctx context.Context, containerRef string, lines i
 	}
 	reader, err := cli.ContainerLogs(ctx, containerRef, opts)
 	if err != nil {
-		if client.IsErrNotFound(err) {
+		if cerrdefs.IsNotFound(err) {
 			return nil, nil
 		}
 		return nil, err

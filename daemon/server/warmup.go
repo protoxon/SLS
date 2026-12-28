@@ -13,9 +13,9 @@ import (
 
 	"emperror.dev/errors"
 	"github.com/containerd/errdefs"
-	"github.com/docker/docker/api/types/container"
-	"github.com/docker/docker/api/types/mount"
-	"github.com/docker/docker/client"
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/api/types/mount"
+	"github.com/moby/moby/client"
 	"github.com/protoxon/sls/daemon/config"
 	"github.com/protoxon/sls/daemon/remote"
 	"github.com/protoxon/sls/daemon/system"
@@ -108,7 +108,7 @@ func (ip *InstallationProcess) runWarmupAttempt(ctx context.Context, attempt int
 	}
 	ip.Server.SetInstallContainer(id)
 
-	if err := ip.client.ContainerStart(runCtx, id, container.StartOptions{}); err != nil {
+	if _, err := ip.client.ContainerStart(runCtx, id, client.ContainerStartOptions{}); err != nil {
 		return errors.Wrap(err, "warmup: start container")
 	}
 	ip.Server.SetInstallStatus("running")
@@ -148,7 +148,7 @@ func (ip *InstallationProcess) runPostWarmup(ctx context.Context) error {
 	}
 	ip.Server.SetInstallContainer(id)
 
-	if err := ip.client.ContainerStart(runCtx, id, container.StartOptions{}); err != nil {
+	if _, err := ip.client.ContainerStart(runCtx, id, client.ContainerStartOptions{}); err != nil {
 		return errors.Wrap(err, "post-warmup: start container")
 	}
 	ip.Server.SetInstallStatus("running")
@@ -207,7 +207,7 @@ func (ip *InstallationProcess) createLifecycleContainer(ctx context.Context, nam
 	hostConf := &container.HostConfig{
 		Mounts:      ip.lifecycleMounts(baseServerFolder),
 		Resources:   ip.resourceLimits(),
-		DNS:         cfg.Docker.Network.Dns,
+		DNS:         cfg.Docker.Network.DnsAddrs(),
 		LogConfig:   cfg.Docker.ContainerLogConfig(),
 		NetworkMode: container.NetworkMode(cfg.Docker.Network.Mode),
 		UsernsMode:  container.UsernsMode(cfg.Docker.UsernsMode),
@@ -216,7 +216,11 @@ func (ip *InstallationProcess) createLifecycleContainer(ctx context.Context, nam
 		},
 	}
 
-	r, err := ip.client.ContainerCreate(ctx, conf, hostConf, nil, nil, name)
+	r, err := ip.client.ContainerCreate(ctx, client.ContainerCreateOptions{
+		Config:     conf,
+		HostConfig: hostConf,
+		Name:       name,
+	})
 	if err != nil {
 		return "", err
 	}
@@ -267,13 +271,17 @@ func (ip *InstallationProcess) prepareLifecyclePathWritable(ctx context.Context,
 		},
 	}
 
-	r, err := ip.client.ContainerCreate(ctx, conf, hostConf, nil, nil, name)
+	r, err := ip.client.ContainerCreate(ctx, client.ContainerCreateOptions{
+		Config:     conf,
+		HostConfig: hostConf,
+		Name:       name,
+	})
 	if err != nil {
 		return err
 	}
 	defer ip.removeNamedContainer(context.Background(), name)
 
-	if err := ip.client.ContainerStart(ctx, r.ID, container.StartOptions{}); err != nil {
+	if _, err := ip.client.ContainerStart(ctx, r.ID, client.ContainerStartOptions{}); err != nil {
 		return err
 	}
 	status, err := ip.waitForContainerExit(ctx, r.ID)
@@ -287,7 +295,7 @@ func (ip *InstallationProcess) prepareLifecyclePathWritable(ctx context.Context,
 }
 
 func (ip *InstallationProcess) waitForWarmupSignal(ctx context.Context, id string) error {
-	reader, err := ip.client.ContainerLogs(ctx, id, container.LogsOptions{
+	reader, err := ip.client.ContainerLogs(ctx, id, client.ContainerLogsOptions{
 		ShowStdout: true,
 		ShowStderr: true,
 		Follow:     true,
@@ -354,11 +362,13 @@ func (ip *InstallationProcess) matchesStartupSignal(line []byte) bool {
 }
 
 func (ip *InstallationProcess) waitForContainerExit(ctx context.Context, id string) (int64, error) {
-	sChan, eChan := ip.client.ContainerWait(ctx, id, container.WaitConditionNotRunning)
+	wait := ip.client.ContainerWait(ctx, id, client.ContainerWaitOptions{
+		Condition: container.WaitConditionNotRunning,
+	})
 	select {
-	case err := <-eChan:
+	case err := <-wait.Error:
 		return 0, err
-	case res := <-sChan:
+	case res := <-wait.Result:
 		return res.StatusCode, nil
 	case <-ctx.Done():
 		return 0, ctx.Err()
@@ -376,7 +386,7 @@ func (ip *InstallationProcess) stopWarmupContainer(ctx context.Context, id strin
 	}
 
 	if stop.Type == remote.ProcessStopSignal && strings.TrimSpace(stop.Value) != "" {
-		if err := ip.client.ContainerKill(ctx, id, strings.ToUpper(stop.Value)); err == nil {
+		if _, err := ip.client.ContainerKill(ctx, id, client.ContainerKillOptions{Signal: strings.ToUpper(stop.Value)}); err == nil {
 			if _, err := ip.waitForContainerExitWithTimeout(ctx, id, 30*time.Second); err == nil {
 				return nil
 			}
@@ -384,14 +394,14 @@ func (ip *InstallationProcess) stopWarmupContainer(ctx context.Context, id strin
 	}
 
 	timeout := 30
-	if err := ip.client.ContainerStop(ctx, id, container.StopOptions{Timeout: &timeout}); err != nil && !client.IsErrNotFound(err) {
+	if _, err := ip.client.ContainerStop(ctx, id, client.ContainerStopOptions{Timeout: &timeout}); err != nil && !errdefs.IsNotFound(err) {
 		return err
 	}
 	return nil
 }
 
 func (ip *InstallationProcess) sendContainerCommand(ctx context.Context, id, command string) error {
-	resp, err := ip.client.ContainerAttach(ctx, id, container.AttachOptions{
+	resp, err := ip.client.ContainerAttach(ctx, id, client.ContainerAttachOptions{
 		Stdin:  true,
 		Stream: true,
 	})
@@ -411,18 +421,18 @@ func (ip *InstallationProcess) waitForContainerExitWithTimeout(ctx context.Conte
 }
 
 func (ip *InstallationProcess) removeNamedContainer(ctx context.Context, name string) error {
-	err := ip.client.ContainerRemove(ctx, name, container.RemoveOptions{
+	_, err := ip.client.ContainerRemove(ctx, name, client.ContainerRemoveOptions{
 		RemoveVolumes: true,
 		Force:         true,
 	})
-	if err != nil && !client.IsErrNotFound(err) && !errdefs.IsNotFound(err) {
+	if err != nil && !errdefs.IsNotFound(err) {
 		return err
 	}
 	return nil
 }
 
 func (ip *InstallationProcess) writeLifecycleContainerLog(ctx context.Context, id, path, title string) error {
-	reader, err := ip.client.ContainerLogs(ctx, id, container.LogsOptions{
+	reader, err := ip.client.ContainerLogs(ctx, id, client.ContainerLogsOptions{
 		ShowStdout: true,
 		ShowStderr: true,
 		Follow:     false,

@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/acobaugh/osrelease"
-	"github.com/docker/docker/pkg/parsers/kernel"
 	"github.com/protoxon/sls/internal/api"
 	"github.com/protoxon/sls/internal/version"
 )
@@ -60,7 +59,7 @@ func GetTotalMemoryBytes() int64 {
 }
 
 func GetSystemInformation() (*Information, error) {
-	k, err := kernel.GetKernelVersion()
+	k, err := KernelVersion()
 	if err != nil {
 		return nil, err
 	}
@@ -83,7 +82,7 @@ func GetSystemInformation() (*Information, error) {
 			Architecture:  runtime.GOARCH,
 			CPUThreads:    runtime.NumCPU(),
 			MemoryBytes:   GetTotalMemoryBytes(),
-			KernelVersion: k.String(),
+			KernelVersion: k,
 			OS:            os,
 			OSType:        runtime.GOOS,
 		},

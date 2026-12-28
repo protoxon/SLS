@@ -10,8 +10,8 @@ import (
 
 	"emperror.dev/errors"
 	"github.com/apex/log"
-	"github.com/docker/docker/api/types"
-	"github.com/docker/docker/client"
+	cerrdefs "github.com/containerd/errdefs"
+	"github.com/moby/moby/client"
 	"github.com/protoxon/sls/daemon/environment"
 	"github.com/protoxon/sls/daemon/system"
 	"github.com/protoxon/sls/internal/events"
@@ -45,7 +45,7 @@ type Environment struct {
 
 	// Controls the hijacked response stream which exists only when we're attached to
 	// the running container instance.
-	stream *types.HijackedResponse
+	stream *client.HijackedResponse
 
 	// Holds the stats stream used by the polling commands so that we can easily close it out.
 	stats io.ReadCloser
@@ -105,10 +105,21 @@ func (e *Environment) Type() string {
 // SetStream sets the current stream value from the Docker client. If a nil
 // value is provided we assume that the stream is no longer operational and the
 // instance is effectively offline.
-func (e *Environment) SetStream(s *types.HijackedResponse) {
+func (e *Environment) SetStream(s *client.HijackedResponse) {
 	e.mu.Lock()
 	e.stream = s
 	e.mu.Unlock()
+}
+
+// closeStream detaches and closes the currently attached stream, if any.
+func (e *Environment) closeStream() {
+	e.mu.Lock()
+	stream := e.stream
+	e.stream = nil
+	e.mu.Unlock()
+	if stream != nil {
+		stream.Close()
+	}
 }
 
 // IsAttached determines if this process is currently attached to the
@@ -134,7 +145,7 @@ func (e *Environment) Exists() (bool, error) {
 	if err != nil {
 		// If this error is because the container instance wasn't found via Docker we
 		// can safely ignore the error and just return false.
-		if client.IsErrNotFound(err) {
+		if cerrdefs.IsNotFound(err) {
 			return false, nil
 		}
 		return false, err
@@ -146,12 +157,14 @@ func (e *Environment) Exists() (bool, error) {
 // and not paused. If the container is paused, state is synced to ProcessPausedState
 // and false is returned. If there is no container present, an error will be raised.
 //
-// You can confirm if the instance wasn't found by using client.IsErrNotFound
-// from the Docker API.
+// You can confirm if the instance wasn't found by using cerrdefs.IsNotFound.
 func (e *Environment) IsRunning(ctx context.Context) (bool, error) {
 	c, err := e.ContainerInspect(ctx)
 	if err != nil {
 		return false, err
+	}
+	if c.State == nil {
+		return false, nil
 	}
 	if c.State.Paused {
 		e.SetState(environment.ProcessPausedState)
@@ -165,10 +178,13 @@ func (e *Environment) IsRunning(ctx context.Context) (bool, error) {
 func (e *Environment) ExitState() (uint32, bool, error) {
 	c, err := e.ContainerInspect(context.Background())
 	if err != nil {
-		if client.IsErrNotFound(err) {
+		if cerrdefs.IsNotFound(err) {
 			return 1, false, nil
 		}
 		return 0, false, errors.WrapIf(err, "environment/docker: failed to inspect container")
+	}
+	if c.State == nil {
+		return 1, false, nil
 	}
 	return uint32(c.State.ExitCode), c.State.OOMKilled, nil
 }
@@ -251,12 +267,15 @@ func (e *Environment) SetLogCallback(f func([]byte)) {
 // It returns a cleanup function that restores the original namespace.
 func (e *Environment) EnterMountNamespace() (func(), error) {
 	// Inspect the container to get its PID
-	json, err := e.client.ContainerInspect(context.Background(), e.Id)
+	inspected, err := e.ContainerInspect(context.Background())
 	if err != nil {
 		return nil, fmt.Errorf("failed to inspect container: %w", err)
 	}
+	if inspected.State == nil {
+		return nil, fmt.Errorf("container is not running")
+	}
 
-	pid := json.State.Pid
+	pid := inspected.State.Pid
 	if pid == 0 {
 		return nil, fmt.Errorf("container is not running")
 	}

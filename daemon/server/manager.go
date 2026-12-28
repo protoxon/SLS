@@ -14,7 +14,7 @@ import (
 
 	"emperror.dev/errors"
 	"github.com/apex/log"
-	"github.com/docker/docker/client"
+	cerrdefs "github.com/containerd/errdefs"
 	"github.com/gammazero/workerpool"
 	"github.com/protoxon/sls/controller/system/id"
 	"github.com/protoxon/sls/daemon/config"
@@ -551,7 +551,7 @@ func (m *Manager) restore(ctx context.Context, s *Server, states map[string]stri
 	// point. If we didn't do this, and you pruned all the images and then started the daemon you could
 	// end up waiting a long period of time for all the images to be re-pulled on the daemon boot rather
 	// than when the server itself is started.
-	if err != nil && !client.IsErrNotFound(err) {
+	if err != nil && !cerrdefs.IsNotFound(err) {
 		s.Log().WithField("error", err).Error("error checking server environment status")
 	}
 
