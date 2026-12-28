@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"sync"
+	"time"
 
 	"emperror.dev/errors"
 	"github.com/apex/log"
@@ -59,6 +60,11 @@ type Environment struct {
 
 	cmdWriteOnce sync.Once
 	cmdWriteSem  chan struct{}
+
+	// Tracks how often the attached stream has ended while the container kept
+	// running, guarded by mu.
+	reattachedAt    time.Time
+	reattachedCount int
 
 	cgroupMu   sync.Mutex
 	cgroupPath string
