@@ -180,7 +180,7 @@ func (e *Environment) Stop(ctx context.Context) error {
 	// Only attempt to send the stop command to the instance if we are actually attached to
 	// the instance. If we are not for some reason, just send the container stop event.
 	if e.IsAttached() && s.Type == remote.ProcessStopCommand {
-		return e.SendCommand(s.Value)
+		return e.sendCommandContext(ctx, s.Value)
 	}
 
 	if s.Type == "" {
@@ -218,20 +218,8 @@ func (e *Environment) Stop(ctx context.Context) error {
 // through since we don't want to prevent termination of the server instance
 // just because the context.WithTimeout() has expired.
 func (e *Environment) WaitForStop(ctx context.Context, duration time.Duration, terminate bool) error {
-	tctx, cancel := context.WithTimeout(context.Background(), duration)
+	tctx, cancel := context.WithTimeout(ctx, duration)
 	defer cancel()
-
-	// If the parent context is canceled, abort the timed context for termination.
-	go func() {
-		select {
-		case <-ctx.Done():
-			cancel()
-		case <-tctx.Done():
-			// When the timed context is canceled, terminate this routine since we no longer
-			// need to worry about the parent routine being canceled.
-			break
-		}
-	}()
 
 	doTermination := func(s string) error {
 		e.log().WithField("step", s).WithField("duration", duration).Warn("container stop did not complete in time, terminating process...")
@@ -239,13 +227,27 @@ func (e *Environment) WaitForStop(ctx context.Context, duration time.Duration, t
 	}
 
 	// We pass through the timed context for this stop action so that if one of the
-	// messages docker calls fails to ever finish before we've exhausted the time limit
-	// the resources get cleaned up, and the exection is stopped.
-	if err := e.Stop(tctx); err != nil {
-		if terminate && errors.Is(err, context.DeadlineExceeded) {
-			return doTermination("stop")
+	// internal docker calls fails to ever finish before we've exhausted the time limit
+	// the resources get cleaned up, and the exection is stopped. If the process could
+	// not be asked to stop for any reason, fall back to terminating it when allowed.
+	stopErr := make(chan error, 1)
+	go func() {
+		stopErr <- e.Stop(tctx)
+	}()
+	select {
+	case err := <-stopErr:
+		if err != nil {
+			if terminate {
+				e.log().WithField("error", err).Warn("failed to stop container")
+				return doTermination("stop")
+			}
+			return err
 		}
-		return err
+	case <-tctx.Done():
+		if terminate {
+			return doTermination("stop-timeout")
+		}
+		return tctx.Err()
 	}
 
 	// Block the return of this function until the container as been marked as no

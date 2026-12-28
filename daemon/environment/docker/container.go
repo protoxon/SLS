@@ -234,8 +234,12 @@ func (e *Environment) Create() error {
 		return errors.WrapIf(err, "environment/docker: failed to inspect container")
 	}
 
+	e.mu.RLock()
+	image := e.meta.Image
+	e.mu.RUnlock()
+
 	// Try to pull the requested image before creating the container.
-	if err := e.ensureImageExists(e.meta.Image); err != nil {
+	if err := e.ensureImageExists(image); err != nil {
 		return errors.WithStackIf(err)
 	}
 
@@ -269,8 +273,8 @@ func (e *Environment) Create() error {
 		OpenStdin:    true,
 		Tty:          true,
 		ExposedPorts: a.Exposed(),
-		Image:        strings.TrimPrefix(e.meta.Image, "~"),
-		Env:          e.Configuration.EnvironmentVariables(),
+		Image:        strings.TrimPrefix(image, "~"),
+		Env:          evs,
 		Labels:       labels,
 	}
 
@@ -486,14 +490,11 @@ func (e *Environment) sendCommandContext(ctx context.Context, c string) error {
 // is running or not, it will simply try to read the last X bytes of the file
 // and return them.
 func (e *Environment) Readlog(lines int) ([]string, error) {
-	opts := client.ContainerLogsOptions{
+	r, err := e.client.ContainerLogs(context.Background(), e.Id, client.ContainerLogsOptions{
 		ShowStdout: true,
 		ShowStderr: true,
-	}
-	if lines > 0 {
-		opts.Tail = strconv.Itoa(lines)
-	}
-	r, err := e.client.ContainerLogs(context.Background(), e.Id, opts)
+		Tail:       strconv.Itoa(lines),
+	})
 	if err != nil {
 		return nil, errors.WithStack(err)
 	}
