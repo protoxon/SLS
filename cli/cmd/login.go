@@ -5,8 +5,9 @@ import (
 )
 
 var loginCmd = &cobra.Command{
-	Use:   "login [url]",
-	Short: "Log in to Controller",
+	GroupID: groupManage,
+	Use:     "login [url]",
+	Short:   "Log in to Controller",
 	Long: `Save a Controller personal access token for API commands.
 
 Asks for the profile name, Controller URL, and token, and stores them

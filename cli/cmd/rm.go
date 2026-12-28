@@ -4,13 +4,14 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/spf13/cobra"
 	"github.com/protoxon/sls/cli/oras/client"
+	"github.com/spf13/cobra"
 )
 
 var rmCmd = &cobra.Command{
-	Use:   "rm VOLUME[:TAG]",
-	Short: "Delete a volume artifact from a registry",
+	GroupID: groupRegistry,
+	Use:     "rm VOLUME[:TAG]",
+	Short:   "Delete a volume artifact from a registry",
 	Long: `Delete the volume manifest for VOLUME[:TAG] from the registry.
 
 This removes the tag/manifest. On Controller's embedded registry, orphaned

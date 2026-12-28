@@ -19,9 +19,9 @@ import (
 	"github.com/protoxon/sls/controller/server/repository"
 	snaps "github.com/protoxon/sls/controller/snapshot"
 	"github.com/protoxon/sls/controller/software"
-	"github.com/protoxon/sls/controller/system/id"
 	"github.com/protoxon/sls/internal/api"
 	"github.com/protoxon/sls/internal/events"
+	"github.com/protoxon/sls/internal/id"
 )
 
 // unknownStatusGrace is how long a clean node disconnect keeps the last

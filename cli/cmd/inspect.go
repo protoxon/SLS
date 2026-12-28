@@ -8,16 +8,17 @@ import (
 	"strings"
 
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
-	"github.com/spf13/cobra"
 	"github.com/protoxon/sls/cli/oras/client"
 	"github.com/protoxon/sls/internal/volume"
+	"github.com/spf13/cobra"
 )
 
 var inspectJSON bool
 
 var inspectCmd = &cobra.Command{
-	Use:   "inspect VOLUME[:TAG]",
-	Short: "Show volume artifact details",
+	GroupID: groupRegistry,
+	Use:     "inspect VOLUME[:TAG]",
+	Short:   "Show volume artifact details",
 	Long: `Inspect a volume artifact in a registry without downloading layers.
 
 Prints mount defaults, layer count and compressed size, file count

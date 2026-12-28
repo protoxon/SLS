@@ -48,12 +48,3 @@ func mountAlias(cmd *cobra.Command, use, canonical string) {
 	addOutputFlag(cmd)
 	rootCmd.AddCommand(cmd)
 }
-
-func assignGroups() {
-	for _, c := range rootCmd.Commands() {
-		if c.GroupID != "" || c.Name() == "completion" || c.Name() == "help" || c.Name() == "version" {
-			continue
-		}
-		c.GroupID = groupRegistry
-	}
-}

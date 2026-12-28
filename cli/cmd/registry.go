@@ -7,9 +7,9 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/spf13/cobra"
 	"github.com/protoxon/sls/cli/config"
 	"github.com/protoxon/sls/cli/oras/client"
+	"github.com/spf13/cobra"
 )
 
 var (
@@ -21,8 +21,9 @@ var (
 )
 
 var registryCmd = &cobra.Command{
-	Use:   "registry",
-	Short: "Manage registry credentials and the default registry",
+	GroupID: groupRegistry,
+	Use:     "registry",
+	Short:   "Manage registry credentials and the default registry",
 }
 
 var registryDefaultCmd = &cobra.Command{

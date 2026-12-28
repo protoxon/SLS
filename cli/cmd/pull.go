@@ -3,16 +3,17 @@ package cmd
 import (
 	"context"
 
-	"github.com/spf13/cobra"
 	"github.com/protoxon/sls/cli/oras/client"
 	"github.com/protoxon/sls/cli/progress"
+	"github.com/spf13/cobra"
 )
 
 var pullDelete bool
 
 var pullCmd = &cobra.Command{
-	Use:   "pull VOLUME[:TAG] [PATH]",
-	Short: "Pull a volume artifact from a registry",
+	GroupID: groupRegistry,
+	Use:     "pull VOLUME[:TAG] [PATH]",
+	Short:   "Pull a volume artifact from a registry",
 	Long: `Pull a volume into PATH (default: the current directory).
 
 Files on disk are compared to the artifact. A matching size and mtime

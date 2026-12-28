@@ -6,10 +6,10 @@ import (
 	"os"
 	"strings"
 
-	"github.com/spf13/cobra"
 	"github.com/protoxon/sls/cli/oras/client"
 	"github.com/protoxon/sls/cli/progress"
 	"github.com/protoxon/sls/internal/volume"
+	"github.com/spf13/cobra"
 )
 
 var (
@@ -20,8 +20,9 @@ var (
 )
 
 var pushCmd = &cobra.Command{
-	Use:   "push VOLUME[:TAG] [PATH]",
-	Short: "Push a volume directory to a registry",
+	GroupID: groupRegistry,
+	Use:     "push VOLUME[:TAG] [PATH]",
+	Short:   "Push a volume directory to a registry",
 	Long: `Push a volume directory to a registry.
 
 New layers are compressed with --compression (zstd by default; also gzip

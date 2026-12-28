@@ -16,7 +16,6 @@ import (
 	"github.com/apex/log"
 	cerrdefs "github.com/containerd/errdefs"
 	"github.com/gammazero/workerpool"
-	"github.com/protoxon/sls/controller/system/id"
 	"github.com/protoxon/sls/daemon/config"
 	"github.com/protoxon/sls/daemon/environment"
 	"github.com/protoxon/sls/daemon/environment/docker"
@@ -27,6 +26,7 @@ import (
 	"github.com/protoxon/sls/daemon/server/filesystem"
 	"github.com/protoxon/sls/daemon/system"
 	"github.com/protoxon/sls/internal/api"
+	"github.com/protoxon/sls/internal/id"
 )
 
 type Manager struct {

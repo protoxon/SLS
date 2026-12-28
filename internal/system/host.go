@@ -1,10 +1,10 @@
+//go:build unix
+
 package system
 
 import (
 	"bytes"
-	"runtime"
 
-	"github.com/acobaugh/osrelease"
 	"golang.org/x/sys/unix"
 )
 
@@ -19,18 +19,4 @@ func KernelVersion() (string, error) {
 		release = release[:i]
 	}
 	return string(release), nil
-}
-
-// OperatingSystem returns a human-readable OS name from os-release, falling back
-// to runtime.GOOS.
-func OperatingSystem() (string, error) {
-	if release, err := osrelease.Read(); err == nil {
-		if v := release["PRETTY_NAME"]; v != "" {
-			return v, nil
-		}
-		if v := release["NAME"]; v != "" {
-			return v, nil
-		}
-	}
-	return runtime.GOOS, nil
 }

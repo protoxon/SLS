@@ -8,8 +8,8 @@ import (
 	"github.com/protoxon/sls/controller/config"
 	"github.com/protoxon/sls/controller/models"
 	snaps "github.com/protoxon/sls/controller/snapshot"
-	"github.com/protoxon/sls/controller/system/id"
 	"github.com/protoxon/sls/internal/api"
+	"github.com/protoxon/sls/internal/id"
 )
 
 // CreateSnapshot records a snapshot and asks the server's node to capture it.

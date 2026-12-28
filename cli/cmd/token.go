@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/spf13/cobra"
 	"github.com/protoxon/sls/cli/api"
+	"github.com/spf13/cobra"
 )
 
 var (
@@ -19,8 +19,9 @@ var (
 )
 
 var tokenCmd = &cobra.Command{
-	Use:   "token",
-	Short: "Manage Controller access tokens",
+	GroupID: groupManage,
+	Use:     "token",
+	Short:   "Manage Controller access tokens",
 }
 
 var tokenCreateCmd = &cobra.Command{

@@ -28,7 +28,6 @@ var rootCmd = &cobra.Command{
 }
 
 func Execute() {
-	assignGroups()
 	cmd, err := rootCmd.ExecuteC()
 	if err == nil {
 		return

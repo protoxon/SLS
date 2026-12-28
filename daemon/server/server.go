@@ -11,7 +11,6 @@ import (
 
 	"emperror.dev/errors"
 	"github.com/apex/log"
-	"github.com/protoxon/sls/controller/system/id"
 	"github.com/protoxon/sls/daemon/config"
 	"github.com/protoxon/sls/daemon/environment"
 	"github.com/protoxon/sls/daemon/models"
@@ -21,6 +20,7 @@ import (
 	"github.com/protoxon/sls/daemon/system"
 	"github.com/protoxon/sls/internal/api"
 	"github.com/protoxon/sls/internal/events"
+	"github.com/protoxon/sls/internal/id"
 	"github.com/protoxon/sls/internal/process"
 )
 

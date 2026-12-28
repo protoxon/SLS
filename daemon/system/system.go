@@ -13,6 +13,7 @@ import (
 	dockersystem "github.com/moby/moby/api/types/system"
 	"github.com/moby/moby/client"
 	"github.com/protoxon/sls/internal/api"
+	shared "github.com/protoxon/sls/internal/system"
 	"github.com/protoxon/sls/internal/version"
 	"golang.org/x/sys/unix"
 )
@@ -54,7 +55,7 @@ type DockerRunc = api.DockerRunc
 type System = api.System
 
 func GetSystemInformation(ctx context.Context, c *client.Client) (*Information, error) {
-	k, err := KernelVersion()
+	k, err := shared.KernelVersion()
 	if err != nil {
 		return nil, err
 	}

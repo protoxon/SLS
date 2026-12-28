@@ -9,6 +9,7 @@ import (
 
 	"github.com/acobaugh/osrelease"
 	"github.com/protoxon/sls/internal/api"
+	shared "github.com/protoxon/sls/internal/system"
 	"github.com/protoxon/sls/internal/version"
 )
 
@@ -59,7 +60,7 @@ func GetTotalMemoryBytes() int64 {
 }
 
 func GetSystemInformation() (*Information, error) {
-	k, err := KernelVersion()
+	k, err := shared.KernelVersion()
 	if err != nil {
 		return nil, err
 	}

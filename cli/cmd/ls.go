@@ -3,13 +3,14 @@ package cmd
 import (
 	"context"
 
-	"github.com/spf13/cobra"
 	"github.com/protoxon/sls/cli/oras/client"
+	"github.com/spf13/cobra"
 )
 
 var volumeCmd = &cobra.Command{
-	Use:   "volume",
-	Short: "Manage volume artifacts in a registry",
+	GroupID: groupRegistry,
+	Use:     "volume",
+	Short:   "Manage volume artifacts in a registry",
 }
 
 var lsCmd = &cobra.Command{

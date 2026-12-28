@@ -62,3 +62,20 @@ func findCommand(parent *cobra.Command, name string) *cobra.Command {
 func hasFlag(cmd *cobra.Command, name string) bool {
 	return cmd.Flags().Lookup(name) != nil || cmd.PersistentFlags().Lookup(name) != nil
 }
+
+func TestCommandGroups(t *testing.T) {
+	want := map[string]string{
+		"auth": groupManage, "login": groupManage, "token": groupManage,
+		"registry": groupRegistry, "volume": groupRegistry, "pull": groupRegistry,
+		"push": groupRegistry, "inspect": groupRegistry, "rm": groupRegistry,
+	}
+	for name, group := range want {
+		cmd := findCommand(rootCmd, name)
+		if cmd == nil {
+			t.Fatalf("sls %s is not registered", name)
+		}
+		if cmd.GroupID != group {
+			t.Fatalf("sls %s group = %q, want %q", name, cmd.GroupID, group)
+		}
+	}
+}

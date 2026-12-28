@@ -5,16 +5,14 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/spf13/cobra"
 	"github.com/protoxon/sls/cli/api"
 	"github.com/protoxon/sls/cli/print"
+	"github.com/protoxon/sls/internal/id"
+	"github.com/spf13/cobra"
 )
 
 // errMultipleMatches means the matches were printed and the command should stop without failing.
 var errMultipleMatches = errors.New("multiple servers matched")
-
-const serverIDCharset = "0123456789abcdefhkmnorsuvwxz"
-const serverIDLength = 12
 
 func withServer(cmd *cobra.Command, query string, fn func(*api.Client, *print.Printer, api.Server) error) error {
 	return withAPI(cmd, func(c *api.Client, p *print.Printer) error {
@@ -90,7 +88,7 @@ func findServers(cmd *cobra.Command, c *api.Client, query string) ([]api.Server,
 	if query == "" {
 		return nil, fmt.Errorf("server is required")
 	}
-	if blueprint, idPart, ok := splitComposite(query); ok && fullServerID(idPart) {
+	if blueprint, idPart, ok := splitComposite(query); ok && id.Valid(idPart) {
 		server, err := c.GetServer(cmdCtx(cmd), idPart)
 		if err == nil {
 			if server.BlueprintId == blueprint {
@@ -103,7 +101,7 @@ func findServers(cmd *cobra.Command, c *api.Client, query string) ([]api.Server,
 		}
 		return nil, fmt.Errorf("no server matching %q", query)
 	}
-	if fullServerID(query) {
+	if id.Valid(query) {
 		server, err := c.GetServer(cmdCtx(cmd), query)
 		if err == nil {
 			return []api.Server{server}, nil
@@ -138,40 +136,16 @@ func writeMatchCount(cmd *cobra.Command, n int) error {
 	return err
 }
 
-func fullServerID(query string) bool {
-	if len(query) != serverIDLength {
-		return false
-	}
-	for _, r := range query {
-		if !strings.ContainsRune(serverIDCharset, r) {
-			return false
-		}
-	}
-	return true
-}
-
 func splitComposite(query string) (blueprint, idPart string, ok bool) {
 	dot := strings.LastIndex(query, ".")
 	if dot <= 0 || dot == len(query)-1 {
 		return "", "", false
 	}
 	idPart = query[dot+1:]
-	if !serverIDPrefix(idPart) {
+	if !id.ValidPrefix(idPart) {
 		return "", "", false
 	}
 	return query[:dot], idPart, true
-}
-
-func serverIDPrefix(s string) bool {
-	if s == "" || len(s) > serverIDLength {
-		return false
-	}
-	for _, r := range s {
-		if !strings.ContainsRune(serverIDCharset, r) {
-			return false
-		}
-	}
-	return true
 }
 
 func matchComposite(servers []api.Server, blueprint, idPart string) []api.Server {

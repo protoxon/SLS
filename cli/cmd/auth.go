@@ -6,10 +6,10 @@ import (
 	"io"
 	"strings"
 
-	"github.com/spf13/cobra"
 	"github.com/protoxon/sls/cli/api"
 	"github.com/protoxon/sls/cli/config"
 	"github.com/protoxon/sls/cli/print"
+	"github.com/spf13/cobra"
 )
 
 var (
@@ -22,8 +22,9 @@ var (
 )
 
 var authCmd = &cobra.Command{
-	Use:   "auth",
-	Short: "Manage the saved Controller login",
+	GroupID: groupManage,
+	Use:     "auth",
+	Short:   "Manage the saved Controller login",
 }
 
 var authLogoutCmd = &cobra.Command{

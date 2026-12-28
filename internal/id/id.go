@@ -11,8 +11,8 @@ const charset = "0123456789abcdefhkmnorsuvwxz"
 
 var randGen = rand.New(rand.NewSource(time.Now().UnixNano()))
 
-// New generates a new random id
-// 6 characters in length
+// New generates a new random id.
+// IDs are 12 characters in length.
 func New() string {
 	var sb strings.Builder
 	for i := 0; i < length; i++ {
@@ -27,7 +27,13 @@ func New() string {
 
 // Valid reports whether id is exactly 12 characters from the SLS charset.
 func Valid(id string) bool {
-	if len(id) != length {
+	return len(id) == length && ValidPrefix(id)
+}
+
+// ValidPrefix reports whether id is a non-empty prefix of at most 12 characters
+// from the SLS charset.
+func ValidPrefix(id string) bool {
+	if id == "" || len(id) > length {
 		return false
 	}
 	for i := 0; i < len(id); i++ {
