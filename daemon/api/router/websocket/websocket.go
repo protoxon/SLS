@@ -197,8 +197,12 @@ func (h *Handler) HandleInbound(ctx context.Context, m Message) error {
 		return nil
 	}
 
+	// The token that is validated here is the one used for every permission check
+	// while handling this message.
+	var claims *Claims
 	if m.Event != AuthenticationEvent {
-		if err := h.TokenValid(); err != nil {
+		var err error
+		if claims, err = h.validJwt(); err != nil {
 			_ = h.unsafeSendJson(Message{
 				Event: JwtErrorEvent,
 				Args:  []string{err.Error()},
@@ -214,7 +218,7 @@ func (h *Handler) HandleInbound(ctx context.Context, m Message) error {
 	case SetStateEvent:
 		action := server.PowerAction(strings.Join(m.Args, ""))
 		permission, ok := powerPermission(action)
-		if !ok || !h.getClaims().Has(permission) {
+		if !ok || !claims.Has(permission) {
 			return nil
 		}
 
@@ -268,7 +272,7 @@ func (h *Handler) HandleInbound(ctx context.Context, m Message) error {
 
 		return nil
 	case SendCommandEvent:
-		if !h.getClaims().Has(PermissionSendCommand) {
+		if !claims.Has(PermissionSendCommand) {
 			return nil
 		}
 		if h.server.Environment == nil || h.server.Environment.State() == environment.ProcessOfflineState {

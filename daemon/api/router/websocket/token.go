@@ -104,20 +104,28 @@ func (h *Handler) getClaims() *Claims {
 
 // TokenValid reports whether the socket has a current, unexpired connect token.
 func (h *Handler) TokenValid() error {
+	_, err := h.validJwt()
+	return err
+}
+
+// validJwt returns the JWT for the websocket if it is still valid. Callers use
+// the returned token for every permission check while handling a message,
+// rather than loading it again.
+func (h *Handler) validJwt() (*Claims, error) {
 	claims := h.getClaims()
 	if claims == nil {
-		return ErrJwtNotPresent
+		return nil, ErrJwtNotPresent
 	}
 	if err := jwt.ExpirationTimeValidator(time.Now())(&claims.Payload); err != nil {
-		return err
+		return nil, err
 	}
 	if claims.ServerUUID != h.server.ID() {
-		return ErrJwtUuidMismatch
+		return nil, ErrJwtUuidMismatch
 	}
 	if claims.Scope != "websocket" || !claims.Has(PermissionConnect) {
-		return ErrJwtNoConnectPerm
+		return nil, ErrJwtNoConnectPerm
 	}
-	return nil
+	return claims, nil
 }
 
 func (h *Handler) authenticate(ctx context.Context, token, secret string) {
