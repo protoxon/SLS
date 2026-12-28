@@ -57,6 +57,7 @@ type Filesystem struct {
 	walkFailed        atomic.Bool
 	diskCheckInterval time.Duration
 	denylist          *ignore.GitIgnore
+	hasDenylist       bool
 
 	isTest bool
 }
@@ -77,6 +78,7 @@ func New(root string, overlay *OverlayVolume, size int64, denylist []string) (*F
 		diskCheckInterval: time.Duration(config.Get().System.DiskCheckInterval),
 		lastLookupTime:    &usageLookupTime{},
 		denylist:          ignore.CompileIgnoreLines(denylist...),
+		hasDenylist:       slices.ContainsFunc(denylist, func(l string) bool { return strings.TrimSpace(l) != "" }),
 	}
 	fs.root.Store(r)
 	fs.quota.SetLimit(size)
