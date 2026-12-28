@@ -78,11 +78,26 @@ func (fs *Filesystem) ReadDirStat(path string) ([]ufs.FileInfo, error) {
 	})
 }
 
-// File returns a reader for a file instance as well as the stat information.
+// File returns a reader for a regular file instance as well as its stat
+// information. Directories return ErrCodeIsDirectory and non-regular files
+// (such as named pipes) return ErrCodeNotRegular.
 func (fs *Filesystem) File(p string) (ufs.File, Stat, error) {
 	f, err := fs.unixFS.Open(p)
 	if err != nil {
 		return nil, Stat{}, err
+	}
+	fst, err := f.Stat()
+	if err != nil {
+		_ = f.Close()
+		return nil, Stat{}, err
+	}
+	if fst.IsDir() {
+		_ = f.Close()
+		return nil, Stat{}, &Error{code: ErrCodeIsDirectory, resolved: p}
+	}
+	if !fst.Mode().IsRegular() {
+		_ = f.Close()
+		return nil, Stat{}, &Error{code: ErrCodeNotRegular, resolved: p, err: ufs.ErrNotRegular}
 	}
 	st, err := statFromFile(f)
 	if err != nil {

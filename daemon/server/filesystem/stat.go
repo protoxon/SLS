@@ -49,7 +49,7 @@ func statFromFile(f ufs.File) (Stat, error) {
 		return Stat{}, err
 	}
 	var m *mimetype.MIME
-	if !s.IsDir() {
+	if s.Mode().IsRegular() {
 		m, err = mimetype.DetectReader(f)
 		if err != nil {
 			return Stat{}, err
@@ -76,6 +76,13 @@ func (fs *Filesystem) Stat(p string) (Stat, error) {
 		return Stat{}, err
 	}
 	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		return Stat{}, err
+	}
+	if !info.IsDir() && !info.Mode().IsRegular() {
+		return Stat{}, &Error{code: ErrCodeNotRegular, resolved: p, err: ufs.ErrNotRegular}
+	}
 	st, err := statFromFile(f)
 	if err != nil {
 		return Stat{}, err

@@ -56,6 +56,13 @@ func (fs *Filesystem) archiverFileSystem(ctx context.Context, p string) (iofs.FS
 	if err != nil {
 		return nil, err
 	}
+	if info, serr := f.Stat(); serr != nil || !info.Mode().IsRegular() {
+		_ = f.Close()
+		if serr != nil {
+			return nil, serr
+		}
+		return nil, &Error{code: ErrCodeNotRegular, resolved: p, err: ufs.ErrNotRegular}
+	}
 	// Do not use defer to close `f`, it will likely be used later.
 
 	format, _, err := archives.Identify(ctx, filepath.Base(p), f)
@@ -145,6 +152,12 @@ func (fs *Filesystem) DecompressFile(ctx context.Context, dir string, file strin
 		return err
 	}
 	defer f.Close()
+	if info, serr := f.Stat(); serr != nil || !info.Mode().IsRegular() {
+		if serr != nil {
+			return serr
+		}
+		return &Error{code: ErrCodeNotRegular, resolved: filepath.Join(dir, file), err: ufs.ErrNotRegular}
+	}
 
 	// Identify the type of archive we are dealing with.
 	format, input, err := archives.Identify(ctx, filepath.Base(file), f)
@@ -259,6 +272,10 @@ func (fs *Filesystem) extractStream(ctx context.Context, opts extractStreamOptio
 	// Decompress and extract archive
 	return ex.Extract(ctx, opts.Reader, func(ctx context.Context, f archives.FileInfo) error {
 		if f.IsDir() {
+			return nil
+		}
+		// Hard links, devices and other special files are not extracted.
+		if !f.Mode().IsRegular() {
 			return nil
 		}
 		p := filepath.Join(opts.Directory, f.NameInArchive)

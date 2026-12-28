@@ -18,6 +18,7 @@ const (
 	ErrCodeUnknownArchive ErrorCode = "E_UNKNFMT"
 	ErrCodePathResolution ErrorCode = "E_BADPATH"
 	ErrCodeDenylistFile   ErrorCode = "E_DENYLIST"
+	ErrCodeNotRegular     ErrorCode = "E_NOTREG"
 	ErrCodeUnknownError   ErrorCode = "E_UNKNOWN"
 	ErrNotExist           ErrorCode = "E_NOTEXIST"
 )
@@ -64,6 +65,8 @@ func (e *Error) Error() string {
 			r = "<empty>"
 		}
 		return fmt.Sprintf("filesystem: file access prohibited: [%s] is on the denylist", r)
+	case ErrCodeNotRegular:
+		return fmt.Sprintf("filesystem: cannot perform action: [%s] is not a regular file", e.resolved)
 	case ErrCodePathResolution:
 		r := e.resolved
 		if r == "" {

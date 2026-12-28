@@ -631,7 +631,7 @@ func foldSnapshotDir(dest, src string, layer *CapturedLayer, hidden *hideSet, ba
 }
 
 func copyFile(src, dst string) (int64, error) {
-	in, err := os.Open(src)
+	in, err := os.OpenFile(src, os.O_RDONLY|unix.O_NONBLOCK, 0)
 	if err != nil {
 		return 0, err
 	}
@@ -639,6 +639,9 @@ func copyFile(src, dst string) (int64, error) {
 	info, err := in.Stat()
 	if err != nil {
 		return 0, err
+	}
+	if !info.Mode().IsRegular() {
+		return 0, nil
 	}
 	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 		return 0, err

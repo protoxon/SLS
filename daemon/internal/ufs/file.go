@@ -171,6 +171,11 @@ const (
 	O_NOFOLLOW  = unix.O_NOFOLLOW
 	O_CLOEXEC   = unix.O_CLOEXEC
 	O_LARGEFILE = unix.O_LARGEFILE
+	// O_NONBLOCK opens the file without blocking on named pipes or devices.
+	O_NONBLOCK = unix.O_NONBLOCK
+	// O_PATH opens a file descriptor that refers to the path without opening it
+	// for I/O.
+	O_PATH = unix.O_PATH
 )
 
 const (

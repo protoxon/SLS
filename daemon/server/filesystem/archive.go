@@ -314,8 +314,8 @@ func (a *Archive) addToArchive(dirfd int, name, relative string, entry ufs.DirEn
 		return errors.WrapIff(err, "failed to write tar#FileInfoHeader for '%s'", name)
 	}
 
-	// If the size of the file is less than 1 (most likely for symlinks), skip writing the file.
-	if header.Size < 1 {
+	// If the size of the file is less than 1 (or not a regular file, e.g. symlink/fifo), skip copying body.
+	if header.Size < 1 || !s.Mode().IsRegular() {
 		return nil
 	}
 
@@ -341,6 +341,10 @@ func (a *Archive) addToArchive(dirfd int, name, relative string, entry ufs.DirEn
 		return errors.WrapIff(err, "failed to open '%s' for copying", header.Name)
 	}
 	defer f.Close()
+
+	if fst, serr := f.Stat(); serr != nil || !fst.Mode().IsRegular() {
+		return nil
+	}
 
 	// Copy the file's contents to the archive using our buffer.
 	if _, err := io.CopyBuffer(a.w, io.LimitReader(f, header.Size), buf); err != nil {
