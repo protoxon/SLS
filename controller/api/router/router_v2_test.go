@@ -9,14 +9,14 @@ import (
 	"testing"
 
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+	"github.com/protoxon/sls/controller/api/router/middleware"
+	"github.com/protoxon/sls/controller/auth/scope"
+	"github.com/protoxon/sls/controller/config"
 	oras "oras.land/oras-go/v2"
 	"oras.land/oras-go/v2/content/memory"
 	"oras.land/oras-go/v2/registry/remote"
 	"oras.land/oras-go/v2/registry/remote/auth"
 	"oras.land/oras-go/v2/registry/remote/retry"
-	"github.com/protoxon/sls/controller/api/router/middleware"
-	"github.com/protoxon/sls/controller/auth/scope"
-	"github.com/protoxon/sls/controller/config"
 )
 
 func doV2(t *testing.T, h http.Handler, path, authorization string, local bool) *httptest.ResponseRecorder {
@@ -165,7 +165,9 @@ func TestRegistryPushRequiresWrite(t *testing.T) {
 
 func TestRegistryNodeCanPushSnapshotsOnly(t *testing.T) {
 	rt, svc := testTokenRouter(t)
-	config.Get().Registry.Default = "controller.sls.net:5620"
+	config.Update(func(c *config.Configuration) {
+		c.Registry.Default = "controller.sls.net:5620"
+	})
 	nodeKey := createTestKey(t, svc, "node", []string{scope.Node}, nil)
 	authz := basicAuth("u", nodeKey.Key)
 
@@ -182,7 +184,9 @@ func TestRegistryNodeCanPushSnapshotsOnly(t *testing.T) {
 		t.Fatalf("snapshot delete status %d, want 403", w.Code)
 	}
 
-	config.Get().Registry.Default = "controller.sls.net:5620/sls"
+	config.Update(func(c *config.Configuration) {
+		c.Registry.Default = "controller.sls.net:5620/sls"
+	})
 	w = doV2Method(t, rt.Handler, http.MethodPost, "/v2/sls/snapshots/blobs/uploads/", authz)
 	if w.Code == http.StatusForbidden || w.Code == http.StatusUnauthorized {
 		t.Fatalf("namespaced snapshot upload status %d: %s", w.Code, w.Body.String())
@@ -192,7 +196,9 @@ func TestRegistryNodeCanPushSnapshotsOnly(t *testing.T) {
 		t.Fatalf("unscoped snapshot upload status %d, want 403", w.Code)
 	}
 
-	config.Get().Registry.Snapshots = "registry.internal:5000/backups"
+	config.Update(func(c *config.Configuration) {
+		c.Registry.Snapshots = "registry.internal:5000/backups"
+	})
 	w = doV2Method(t, rt.Handler, http.MethodPost, "/v2/backups/snapshots/blobs/uploads/", authz)
 	if w.Code == http.StatusForbidden || w.Code == http.StatusUnauthorized {
 		t.Fatalf("configured snapshot upload status %d: %s", w.Code, w.Body.String())

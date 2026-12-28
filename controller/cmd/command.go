@@ -6,10 +6,10 @@ import (
 	"strings"
 
 	apexlog "github.com/apex/log"
-	"github.com/spf13/cobra"
 	"github.com/protoxon/sls/controller/config"
 	protolog "github.com/protoxon/sls/controller/log"
 	"github.com/protoxon/sls/internal/message"
+	"github.com/spf13/cobra"
 )
 
 var (
@@ -46,7 +46,9 @@ func Prepare(opts PrepareOptions) error {
 		return err
 	}
 	if opts.Debug != nil {
-		config.Get().Debug = *opts.Debug
+		config.Update(func(c *config.Configuration) {
+			c.Debug = *opts.Debug
+		})
 	}
 	if opts.InitLogging {
 		protolog.InitLogging()

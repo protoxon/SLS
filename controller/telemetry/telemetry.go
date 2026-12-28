@@ -4,16 +4,18 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"time"
 
-	"github.com/protoxon/sls/internal/version"
+	"github.com/apex/log"
 	"github.com/protoxon/sls/controller/config"
 	"github.com/protoxon/sls/controller/node"
 	"github.com/protoxon/sls/controller/server"
+	"github.com/protoxon/sls/internal/version"
 )
 
-const endpoint = "https://github.com/protoxon/sls/telemetry"
+const endpoint = "https://protoxon.com/telemetry"
 
 // Payload is the JSON body sent to the telemetry endpoint.
 type Payload struct {
@@ -39,7 +41,9 @@ func Start(ctx context.Context, sm *server.Manager, nm *node.Manager, interval t
 		send := func() {
 			cctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 			defer cancel()
-			_ = sendOnce(cctx, sm, nm)
+			if err := sendOnce(cctx, sm, nm); err != nil {
+				log.WithError(err).Warn("failed to send telemetry")
+			}
 		}
 
 		send()
@@ -91,5 +95,8 @@ func sendOnce(ctx context.Context, sm *server.Manager, nm *node.Manager) error {
 		return err
 	}
 	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return fmt.Errorf("telemetry endpoint returned HTTP %d", resp.StatusCode)
+	}
 	return nil
 }

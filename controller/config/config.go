@@ -54,7 +54,7 @@ type Configuration struct {
 	// AllowedOrigins is a list of allowed request origins.
 	AllowedOrigins []string `json:"allowed_origins" yaml:"allowed_origins"`
 
-	// AllowCORSPrivateNetwork sets the `Access-Control-Request-Private-Network` header which
+	// AllowCORSPrivateNetwork sets the `Access-Control-Allow-Private-Network` header which
 	// allows client browsers to make requests to internal IP addresses over HTTP.
 	AllowCORSPrivateNetwork bool `json:"allow_cors_private_network" yaml:"allow_cors_private_network"`
 
@@ -156,12 +156,12 @@ type ApiConfiguration struct {
 	Host string `default:"0.0.0.0" yaml:"host"`
 
 	// The port that the internal proto should bind to.
-	Port int `default:"8080" yaml:"port"`
+	Port int `default:"5620" yaml:"port"`
 
 	// Listen is the TCP listener. Omitted means enabled. Unix sockets are unaffected.
 	Listen *bool `yaml:"listen" default:"true"`
 
-	// TSL configuration for the daemon.
+	// TLS configuration for the controller.
 	Tls struct {
 		Enabled         bool   `yaml:"enabled"`
 		CertificateFile string `json:"cert" yaml:"cert"`
@@ -175,6 +175,10 @@ type ApiConfiguration struct {
 	// Socket is the API listener a local daemon dials. Connections on it are a
 	// local node and do not need a token. TCP still requires one.
 	Socket Socket `yaml:"socket"`
+
+	// TrustedProxies is the list of proxy addresses or CIDRs whose
+	// X-Forwarded-For headers are trusted when determining the client IP.
+	TrustedProxies []string `json:"trusted_proxies" yaml:"trusted_proxies"`
 }
 
 // DefaultAPISocket is the API socket path when config omits one.
@@ -213,8 +217,8 @@ func (a ApiConfiguration) ListenEnabled() bool {
 }
 
 type SystemConfiguration struct {
-	RootDirectory string `default:"/var/lib/controller" yaml:"root_directory"`
-	LogDirectory  string `default:"/var/log/controller" yaml:"log_directory"`
+	RootDirectory string `default:"/var/lib/sls" yaml:"root_directory"`
+	LogDirectory  string `default:"/var/log/sls/controller" yaml:"log_directory"`
 
 	// Directory where software config files are stored
 	Software string `default:"/var/lib/sls/software" json:"-" yaml:"software"`
@@ -590,9 +594,15 @@ func installDefaultSoftware(softwareDir string) error {
 	return os.MkdirAll(softwareDir, 0o700)
 }
 
-// Get returns the global configuration instance.
+// Get returns a copy of the global configuration instance.
 func Get() *Configuration {
-	return config
+	mutex.RLock()
+	defer mutex.RUnlock()
+	if config == nil {
+		return nil
+	}
+	c := *config
+	return &c
 }
 
 // Update performs an in-situ update of the global configuration object.

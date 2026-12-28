@@ -84,12 +84,12 @@ func SetAccessControlHeaders() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		c.Header("Access-Control-Allow-Credentials", "true")
 		c.Header("Access-Control-Allow-Methods", "GET, POST, PATCH, PUT, DELETE, OPTIONS")
-		c.Header("Access-Control-Allow-Headers", "Accept, Accept-Encoding, Authorization, Cache-Control, Content-Type, Content-Length, Origin, X-Real-IP, X-CSRF-NodeToken")
+		c.Header("Access-Control-Allow-Headers", "Accept, Accept-Encoding, Authorization, Cache-Control, Content-Type, Content-Length, Origin, X-Real-IP")
 
 		// CORS for Private Networks (RFC1918)
 		// @see https://developer.chrome.com/blog/private-network-access-update/?utm_source=devtools
 		if allowPrivateNetwork {
-			c.Header("Access-Control-Request-Private-Network", "true")
+			c.Header("Access-Control-Allow-Private-Network", "true")
 		}
 
 		// Maximum age allowable under Chromium v76 is 2 hours, so just use that since
@@ -100,8 +100,7 @@ func SetAccessControlHeaders() gin.HandlerFunc {
 
 		// Verify that the request origin is coming from an allowed origin. Because you
 		// cannot set multiple values here we need to see if the origin is one of the ones
-		// that we allow, and if so return it explicitly. Otherwise, just return the default
-		// origin which is the same URL that Controller is located at.
+		// that we allow, and if so return it explicitly. Otherwise no origin is allowed.
 		origin := c.GetHeader("Origin")
 		for _, o := range origins {
 			if o != "*" && o != origin {

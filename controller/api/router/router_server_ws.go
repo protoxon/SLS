@@ -137,7 +137,7 @@ func controllerWebsocketURL(c *gin.Context, serverID string) (string, error) {
 		}
 		port := cfg.Port
 		if port == 0 {
-			port = 8080
+			port = 5620
 		}
 		return fmt.Sprintf("%s://127.0.0.1:%d%s", scheme, port, path), nil
 	}

@@ -2,6 +2,8 @@ package websocket
 
 import (
 	"net/http"
+	"net/url"
+	"strings"
 	"sync"
 	"time"
 
@@ -9,6 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
+	"github.com/protoxon/sls/controller/config"
 )
 
 type Handler struct {
@@ -17,12 +20,32 @@ type Handler struct {
 	uuid         uuid.UUID
 }
 
+// checkOrigin allows non-browser clients, same-host browsers, and the
+// configured allowed origins.
+func checkOrigin(r *http.Request) bool {
+	origin := r.Header.Get("Origin")
+	if origin == "" {
+		return true
+	}
+	if u, err := url.Parse(origin); err == nil && u.Host != "" && strings.EqualFold(u.Host, r.Host) {
+		return true
+	}
+	cfg := config.Get()
+	if cfg == nil {
+		return false
+	}
+	for _, allowed := range cfg.AllowedOrigins {
+		if allowed == "*" || allowed == origin {
+			return true
+		}
+	}
+	return false
+}
+
 // GetHandler returns a new websocket handler using the context provided.
 func GetHandler(w http.ResponseWriter, r *http.Request, c *gin.Context) (*Handler, error) {
 	upgrader := websocket.Upgrader{
-		// Ensure that the websocket request is originating from the Panel itself,
-		// and not some other location.
-		CheckOrigin: func(r *http.Request) bool { return true },
+		CheckOrigin: checkOrigin,
 	}
 
 	conn, err := upgrader.Upgrade(w, r, nil)

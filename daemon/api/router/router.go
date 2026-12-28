@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/protoxon/sls/daemon/api/router/middleware"
 	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/internal/httperror"
 )
 
 // maxJSONRequestBodySize caps the request body size for JSON API endpoints.
@@ -26,6 +27,7 @@ func (r *Router) Configure() *gin.Engine {
 	gin.SetMode("release")
 
 	router := gin.New()
+	router.HandleMethodNotAllowed = true
 	router.Use(gin.Recovery())
 	var proxies []string
 	if cfg := config.Get(); cfg != nil {
@@ -70,6 +72,13 @@ func (r *Router) Configure() *gin.Engine {
 		server.POST("/reinstall", postServerReinstall)
 		server.POST("/snapshots", postServerSnapshot)
 	}
+
+	router.NoRoute(func(c *gin.Context) {
+		httperror.JSON(c, http.StatusNotFound, "no matching route", "The requested resource does not exist.")
+	})
+	router.NoMethod(func(c *gin.Context) {
+		httperror.JSON(c, http.StatusMethodNotAllowed, "method not allowed for route", "Method not allowed.")
+	})
 
 	return router
 }

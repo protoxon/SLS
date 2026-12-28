@@ -18,26 +18,23 @@ import (
 	"github.com/protoxon/sls/internal/httperror"
 )
 
-func (r *Router) getAllBlueprints(c *gin.Context) {
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	perPage, _ := strconv.Atoi(c.DefaultQuery("per_page", "50"))
-
+func listPageParams(c *gin.Context) (page, perPage int) {
+	page, _ = strconv.Atoi(c.DefaultQuery("page", "1"))
+	perPage, _ = strconv.Atoi(c.DefaultQuery("per_page", "50"))
 	if page < 1 {
 		page = 1
 	}
 	if perPage < 1 {
 		perPage = 20
 	}
+	return page, perPage
+}
 
-	// If only meta requested, paginate meta list
-	items := make([]*blueprint.Blueprint, 0)
-	if c.Query("meta") == "true" {
-		//items = r.BlueprintRegistry.AllMeta()
-	} else {
-		items = r.BlueprintRegistry.All()
+func paginate[T any](items []T, page, perPage int) (paged []T, total, totalPages int) {
+	if items == nil {
+		items = []T{}
 	}
-
-	total := len(items)
+	total = len(items)
 	start := (page - 1) * perPage
 	end := start + perPage
 	if start > total {
@@ -46,14 +43,16 @@ func (r *Router) getAllBlueprints(c *gin.Context) {
 	if end > total {
 		end = total
 	}
-
-	paged := items[start:end]
-
-	totalPages := 0
+	paged = items[start:end]
 	if perPage > 0 && total > 0 {
 		totalPages = (total + perPage - 1) / perPage
 	}
+	return paged, total, totalPages
+}
 
+func writePagedList[T any](c *gin.Context, items []T) {
+	page, perPage := listPageParams(c)
+	paged, total, totalPages := paginate(items, page, perPage)
 	c.JSON(http.StatusOK, gin.H{
 		"meta": gin.H{
 			"pagination": gin.H{
@@ -65,6 +64,22 @@ func (r *Router) getAllBlueprints(c *gin.Context) {
 		},
 		"data": paged,
 	})
+}
+
+func (r *Router) getAllBlueprints(c *gin.Context) {
+	if c.Query("meta") == "true" {
+		items := []blueprint.Meta{}
+		if r.BlueprintRegistry != nil {
+			items = r.BlueprintRegistry.AllMeta()
+		}
+		writePagedList(c, items)
+		return
+	}
+	items := []*blueprint.Blueprint{}
+	if r.BlueprintRegistry != nil {
+		items = r.BlueprintRegistry.All()
+	}
+	writePagedList(c, items)
 }
 
 func getBlueprint(c *gin.Context) {
@@ -73,51 +88,19 @@ func getBlueprint(c *gin.Context) {
 }
 
 func (r *Router) getAllMixins(c *gin.Context) {
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	perPage, _ := strconv.Atoi(c.DefaultQuery("per_page", "50"))
-
-	if page < 1 {
-		page = 1
-	}
-	if perPage < 1 {
-		perPage = 20
-	}
-
-	items := make([]*blueprint.Mixin, 0)
 	if c.Query("meta") == "true" {
-		// items = r.MixinRegistry.AllMeta()
-	} else if r.MixinRegistry != nil {
+		items := []blueprint.MixinMeta{}
+		if r.MixinRegistry != nil {
+			items = r.MixinRegistry.AllMeta()
+		}
+		writePagedList(c, items)
+		return
+	}
+	items := []*blueprint.Mixin{}
+	if r.MixinRegistry != nil {
 		items = r.MixinRegistry.All()
 	}
-
-	total := len(items)
-	start := (page - 1) * perPage
-	end := start + perPage
-	if start > total {
-		start = total
-	}
-	if end > total {
-		end = total
-	}
-
-	paged := items[start:end]
-
-	totalPages := 0
-	if perPage > 0 && total > 0 {
-		totalPages = (total + perPage - 1) / perPage
-	}
-
-	c.JSON(http.StatusOK, gin.H{
-		"meta": gin.H{
-			"pagination": gin.H{
-				"total":        total,
-				"per_page":     perPage,
-				"current_page": page,
-				"total_pages":  totalPages,
-			},
-		},
-		"data": paged,
-	})
+	writePagedList(c, items)
 }
 
 func getMixin(c *gin.Context) {
@@ -126,51 +109,19 @@ func getMixin(c *gin.Context) {
 }
 
 func (r *Router) getAllDefaults(c *gin.Context) {
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	perPage, _ := strconv.Atoi(c.DefaultQuery("per_page", "50"))
-
-	if page < 1 {
-		page = 1
-	}
-	if perPage < 1 {
-		perPage = 20
-	}
-
-	items := make([]*blueprint.Defaults, 0)
 	if c.Query("meta") == "true" {
-		// items = r.DefaultsRegistry.AllMeta()
-	} else if r.DefaultsRegistry != nil {
+		items := []blueprint.DefaultsMeta{}
+		if r.DefaultsRegistry != nil {
+			items = r.DefaultsRegistry.AllMeta()
+		}
+		writePagedList(c, items)
+		return
+	}
+	items := []*blueprint.Defaults{}
+	if r.DefaultsRegistry != nil {
 		items = r.DefaultsRegistry.All()
 	}
-
-	total := len(items)
-	start := (page - 1) * perPage
-	end := start + perPage
-	if start > total {
-		start = total
-	}
-	if end > total {
-		end = total
-	}
-
-	paged := items[start:end]
-
-	totalPages := 0
-	if perPage > 0 && total > 0 {
-		totalPages = (total + perPage - 1) / perPage
-	}
-
-	c.JSON(http.StatusOK, gin.H{
-		"meta": gin.H{
-			"pagination": gin.H{
-				"total":        total,
-				"per_page":     perPage,
-				"current_page": page,
-				"total_pages":  totalPages,
-			},
-		},
-		"data": paged,
-	})
+	writePagedList(c, items)
 }
 
 func getDefaults(c *gin.Context) {
@@ -179,16 +130,6 @@ func getDefaults(c *gin.Context) {
 }
 
 func (r *Router) getAllSoftware(c *gin.Context) {
-	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	perPage, _ := strconv.Atoi(c.DefaultQuery("per_page", "50"))
-
-	if page < 1 {
-		page = 1
-	}
-	if perPage < 1 {
-		perPage = 20
-	}
-
 	items := make([]*software.Software, 0)
 	if r.SoftwareRegistry != nil {
 		items = r.SoftwareRegistry.All()
@@ -196,35 +137,7 @@ func (r *Router) getAllSoftware(c *gin.Context) {
 	sort.Slice(items, func(i, j int) bool {
 		return items[i].Id < items[j].Id
 	})
-
-	total := len(items)
-	start := (page - 1) * perPage
-	end := start + perPage
-	if start > total {
-		start = total
-	}
-	if end > total {
-		end = total
-	}
-
-	paged := items[start:end]
-
-	totalPages := 0
-	if perPage > 0 && total > 0 {
-		totalPages = (total + perPage - 1) / perPage
-	}
-
-	c.JSON(http.StatusOK, gin.H{
-		"meta": gin.H{
-			"pagination": gin.H{
-				"total":        total,
-				"per_page":     perPage,
-				"current_page": page,
-				"total_pages":  totalPages,
-			},
-		},
-		"data": paged,
-	})
+	writePagedList(c, items)
 }
 
 func getSoftware(c *gin.Context) {
@@ -377,7 +290,6 @@ func (r *Router) getEventStream(c *gin.Context) {
 	c.Writer.Header().Set("Content-Type", "text/event-stream")
 	c.Writer.Header().Set("Cache-Control", "no-cache")
 	c.Writer.Header().Set("Connection", "keep-alive")
-	c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
 
 	flusher, ok := c.Writer.(http.Flusher)
 	if !ok {

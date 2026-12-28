@@ -13,11 +13,11 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/grokify/coreforge/identity/apikey"
-	"github.com/protoxon/sls/internal/api"
 	"github.com/protoxon/sls/controller/api/router/middleware"
 	"github.com/protoxon/sls/controller/auth"
 	"github.com/protoxon/sls/controller/auth/scope"
 	"github.com/protoxon/sls/controller/config"
+	"github.com/protoxon/sls/internal/api"
 )
 
 func testTokenRouter(t *testing.T) (*Router, *auth.KeyService) {
@@ -80,7 +80,9 @@ func doJSON(t *testing.T, h http.Handler, method, path, token string, body any, 
 
 func TestDefaultRegistryRequiresRead(t *testing.T) {
 	rt, svc := testTokenRouter(t)
-	config.Get().Registry.Default = "ghcr.io/example/sls"
+	config.Update(func(c *config.Configuration) {
+		c.Registry.Default = "ghcr.io/example/sls"
+	})
 
 	w := doJSON(t, rt.Handler, http.MethodGet, "/api/registry", "", nil, false)
 	if w.Code != http.StatusUnauthorized {
@@ -115,7 +117,9 @@ func TestDefaultRegistryRequiresRead(t *testing.T) {
 		t.Fatalf("response included credentials: %s", w.Body.String())
 	}
 
-	config.Get().Registry.Insecure = true
+	config.Update(func(c *config.Configuration) {
+		c.Registry.Insecure = true
+	})
 	w = doJSON(t, rt.Handler, http.MethodGet, "/api/registry", reader.Key, nil, false)
 	if w.Code != http.StatusOK {
 		t.Fatalf("insecure status %d: %s", w.Code, w.Body.String())

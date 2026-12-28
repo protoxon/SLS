@@ -10,7 +10,6 @@ import (
 	"syscall"
 
 	"github.com/apex/log"
-	"github.com/spf13/cobra"
 	controllercmd "github.com/protoxon/sls/controller/cmd"
 	controllerconfig "github.com/protoxon/sls/controller/config"
 	controllerlog "github.com/protoxon/sls/controller/log"
@@ -25,6 +24,7 @@ import (
 	"github.com/protoxon/sls/run/logsplit"
 	"github.com/protoxon/sls/run/supervisor"
 	"github.com/protoxon/sls/run/token"
+	"github.com/spf13/cobra"
 )
 
 var (
@@ -214,7 +214,7 @@ func peerSocketPaths(layout devconfig.Layout) (adminSocket, controllerSocket, da
 			filepath.Join(layout.Root, "controller.sock"),
 			filepath.Join(layout.Root, "daemon.sock")
 	}
-	root := "/var/lib/controller"
+	root := "/var/lib/sls"
 	if cfg := controllerconfig.Get(); cfg != nil && cfg.System.RootDirectory != "" {
 		root = cfg.System.RootDirectory
 	}

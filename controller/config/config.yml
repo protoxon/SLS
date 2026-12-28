@@ -30,6 +30,8 @@ api:
     path: /var/lib/sls/run/controller.sock
   # Local CLI socket. Connections here skip bearer authentication.
   admin_socket: /var/lib/sls/run/sls.sock
+  # Proxy addresses or CIDRs whose X-Forwarded-For headers are trusted.
+  trusted_proxies: []
 
 
 # Remote blueprint sources synced into system.blueprints before load, and on

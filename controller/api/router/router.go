@@ -13,14 +13,36 @@ import (
 	"github.com/protoxon/sls/internal/httperror"
 )
 
+// maxJSONRequestBodySize caps the request body size for JSON API endpoints.
+const maxJSONRequestBodySize int64 = 16 << 20
+
+// limitJSONBody bounds request bodies on API endpoints. Registry uploads on
+// /v2 are left unbounded.
+func limitJSONBody(limit int64) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if c.Request.Body != nil && !middleware.IsRegistryPath(c.Request.URL.Path) {
+			c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, limit)
+		}
+		c.Next()
+	}
+}
+
 // Configure configures the routing infrastructure.
 func (r *Router) Configure() *gin.Engine {
 	gin.SetMode("release")
 
 	router := gin.New()
+	router.HandleMethodNotAllowed = true
 	router.Use(gin.Recovery())
+	var proxies []string
+	if cfg := config.Get(); cfg != nil {
+		proxies = cfg.Api.TrustedProxies
+	}
+	if err := router.SetTrustedProxies(proxies); err != nil {
+		panic(err)
+	}
 	router.Use(middleware.AttachRequestID(), middleware.CaptureErrors(), middleware.SetAccessControlHeaders())
-	router.Use(middleware.RateLimiter(), middleware.Timeout())
+	router.Use(middleware.RateLimiter(), middleware.Timeout(), limitJSONBody(maxJSONRequestBodySize))
 
 	reg := r.embeddedRegistry()
 	v2 := []gin.HandlerFunc{

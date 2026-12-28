@@ -7,7 +7,7 @@ x-sls: &sls
     context: .
     dockerfile: Dockerfile
     args:
-      VERSION: v0.1.2
+      VERSION: ${VERSION:-}
   restart: always
   tty: true
   extra_hosts:
@@ -65,6 +65,7 @@ services:
       - "/var/log/sls/daemon/:/var/log/sls"
       - "/tmp/sls/daemon/:/tmp/sls/daemon"
       - "/etc/ssl/certs:/etc/ssl/certs:ro"
+      - "/etc/ssl/private:/etc/ssl/private:ro"
 
       # rshared propagation is required so overlay mounts created by the daemon at
       # /var/lib/sls/data/<server-id> propagate to the host. Server containers are
