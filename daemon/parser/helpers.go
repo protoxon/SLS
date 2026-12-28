@@ -271,6 +271,11 @@ func (f *ConfigurationFile) lookupPlaceholderJSON(
 		return s, nil
 	}
 
+	// Only substitute scalar values, not whole objects or arrays.
+	if typ == jsonparser.Object || typ == jsonparser.Array {
+		return s, nil
+	}
+
 	valStr, err := jsonValueToString(match, typ)
 	if err != nil {
 		return "", err

@@ -13,12 +13,12 @@ import (
 	"github.com/beevik/etree"
 	"github.com/icza/dyno"
 	"github.com/magiconair/properties"
-	"golang.org/x/sys/unix"
-	"gopkg.in/ini.v1"
-	"gopkg.in/yaml.v3"
 	"github.com/protoxon/sls/daemon/config"
 	"github.com/protoxon/sls/daemon/internal/ufs"
 	"github.com/protoxon/sls/internal/process"
+	"golang.org/x/sys/unix"
+	"gopkg.in/ini.v1"
+	"gopkg.in/yaml.v3"
 )
 
 // The file parsing options that are available for a server configuration file.
@@ -41,6 +41,22 @@ type ReplaceValue = process.ReplaceValue
 type ConfigurationParser = process.ConfigurationParser
 type ConfigurationFileReplacement = process.ConfigurationFileReplacement
 
+type templatableConfig struct {
+	Docker struct {
+		Interface string `json:"interface"`
+		Network   struct {
+			Interface string `json:"interface"`
+		} `json:"network"`
+	} `json:"docker"`
+}
+
+func newTemplatableConfig(c *config.Configuration) templatableConfig {
+	var t templatableConfig
+	t.Docker.Interface = c.Docker.Network.Interface
+	t.Docker.Network.Interface = c.Docker.Network.Interface
+	return t
+}
+
 // Parse parses a given configuration file and updates all the values within
 // as defined in the API response from controller.
 // serverData can be nil if server information is not available.
@@ -58,7 +74,7 @@ func (f *ConfigurationFile) Parse(file ufs.File, serverData []byte) error {
 		}
 	}()
 
-	if mb, err := json.Marshal(config.Get()); err != nil {
+	if mb, err := json.Marshal(newTemplatableConfig(config.Get())); err != nil {
 		return err
 	} else {
 		f.configuration = mb
