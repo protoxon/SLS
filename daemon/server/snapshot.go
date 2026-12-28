@@ -108,6 +108,9 @@ func (s *Server) unmountSnapshotIfOffline() {
 	if err := s.fs.Overlay().Unmount(); err != nil {
 		s.Log().WithError(err).Warn("failed to unmount overlay after snapshot")
 	}
+	if err := s.fs.ReopenRoot(); err != nil {
+		s.Log().WithError(err).Warn("failed to reopen filesystem after snapshot overlay unmount")
+	}
 }
 
 func (s *Server) runSnapshot(req api.CreateSnapshotRequest) {

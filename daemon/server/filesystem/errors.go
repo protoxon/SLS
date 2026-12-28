@@ -2,12 +2,12 @@ package filesystem
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
+	"strings"
 
 	"emperror.dev/errors"
 	"github.com/apex/log"
-
-	"github.com/protoxon/sls/daemon/internal/ufs"
 )
 
 type ErrorCode string
@@ -21,6 +21,14 @@ const (
 	ErrCodeNotRegular     ErrorCode = "E_NOTREG"
 	ErrCodeUnknownError   ErrorCode = "E_UNKNOWN"
 	ErrNotExist           ErrorCode = "E_NOTEXIST"
+)
+
+var (
+	// ErrBadPathResolution is matched when a path resolves outside the server root.
+	ErrBadPathResolution = errors.New("bad path resolution")
+	// ErrNotRegular is matched when a file operation encounters a non-regular file
+	// such as a named pipe, socket, or device.
+	ErrNotRegular = errors.New("not a regular file")
 )
 
 type Error struct {
@@ -48,6 +56,18 @@ func newFilesystemError(code ErrorCode, err error) error {
 // Code returns the ErrorCode for this specific error instance.
 func (e *Error) Code() ErrorCode {
 	return e.code
+}
+
+// Is supports errors.Is matching against sentinel filesystem errors.
+func (e *Error) Is(target error) bool {
+	switch target {
+	case ErrBadPathResolution:
+		return e.code == ErrCodePathResolution
+	case ErrNotRegular:
+		return e.code == ErrCodeNotRegular
+	default:
+		return false
+	}
 }
 
 // Returns a human-readable error string to identify the Error by.
@@ -98,7 +118,7 @@ func (fs *Filesystem) error(err error) *log.Entry {
 // If there is a path resolution error just skip the item entirely. Only return this for a
 // directory, otherwise return nil. Returning this error for a file will stop the walking
 // for the remainder of the directory. This is assuming an FileInfo struct was even returned.
-func (fs *Filesystem) handleWalkerError(err error, f ufs.FileInfo) error {
+func (fs *Filesystem) handleWalkerError(err error, f os.FileInfo) error {
 	if !IsErrorCode(err, ErrCodePathResolution) {
 		return err
 	}
@@ -131,6 +151,24 @@ func IsErrorCode(err error, code ErrorCode) bool {
 // NewBadPathResolution returns a new BadPathResolution error.
 func NewBadPathResolution(path string, resolved string) error {
 	return errors.WithStackDepth(&Error{code: ErrCodePathResolution, path: path, resolved: resolved}, 1)
+}
+
+// mapRootError translates os.Root containment errors into a Filesystem
+// ErrCodePathResolution error so callers and HTTP middleware can identify them
+// consistently.
+func mapRootError(p string, err error) error {
+	if err == nil {
+		return nil
+	}
+	if strings.Contains(err.Error(), "path escapes from parent") {
+		return &Error{
+			code:     ErrCodePathResolution,
+			path:     p,
+			resolved: p,
+			err:      err,
+		}
+	}
+	return err
 }
 
 // wrapError wraps the provided error as a Filesystem error and attaches the

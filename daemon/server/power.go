@@ -255,6 +255,12 @@ func (s *Server) HandleReset() error {
 		}
 		return errors.Wrap(err, "failed to reset server instance")
 	}
+	if err := s.Filesystem().ReopenRoot(); err != nil {
+		if lockAcquired {
+			s.powerLock.Release()
+		}
+		return errors.Wrap(err, "failed to reopen server filesystem after reset")
+	}
 
 	// If the server was running before the reset, start it back up
 	// Release the lock first so HandlePowerAction can acquire it
@@ -335,6 +341,9 @@ func (s *Server) onBeforeStart() error {
 	err := s.Filesystem().Overlay().Mount()
 	if err != nil {
 		return errors.Wrap(err, "failed to mount filesystem")
+	}
+	if err := s.Filesystem().ReopenRoot(); err != nil {
+		return errors.Wrap(err, "failed to reopen server filesystem after overlay mount")
 	}
 
 	// Copy files into the server filesystem from state configuration (source:destination)

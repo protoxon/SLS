@@ -334,9 +334,9 @@ func (s *Server) delete(reason string) error {
 		return err
 	}
 
-	// Close UnixFS then detach-unmount before GC so digest trees are not
-	// collected while they are still lowerdirs. Keep MNT_DETACH; a blocking
-	// umount returns EBUSY while Docker/fds drain.
+	// Close the filesystem root then detach-unmount before GC so digest trees
+	// are not collected while they are still lowerdirs. Keep MNT_DETACH; a
+	// blocking umount returns EBUSY while Docker/fds drain.
 	if err := s.unmountVolumesForDelete(); err != nil {
 		log.WithFields(log.Fields{"error": err}).Warn("failed to unmount filesystem during deletion process")
 		return err

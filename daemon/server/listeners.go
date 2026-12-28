@@ -121,6 +121,9 @@ func (s *Server) StartEventListeners() {
 								if err != nil {
 									s.Log().WithField("error", err).Warn("failed to unmount filesystem")
 								}
+								if err := s.Filesystem().ReopenRoot(); err != nil {
+									s.Log().WithField("error", err).Warn("failed to reopen filesystem after overlay unmount")
+								}
 							}
 
 							s.OnStateChange()

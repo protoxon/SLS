@@ -494,10 +494,8 @@ func (s *Server) unmountVolumesForDelete() error {
 	if fs == nil {
 		return nil
 	}
-	if u := fs.UnixFS(); u != nil {
-		if err := u.Close(); err != nil {
-			s.Log().WithField("error", err).Warn("failed to close server filesystem during deletion")
-		}
+	if err := fs.Close(); err != nil {
+		s.Log().WithField("error", err).Warn("failed to close server filesystem during deletion")
 	}
 	ov := fs.Overlay()
 	if ov == nil {

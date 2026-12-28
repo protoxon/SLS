@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"io/fs"
 	"strconv"
 	"strings"
 
@@ -15,12 +16,20 @@ import (
 	"github.com/icza/dyno"
 	"github.com/magiconair/properties"
 	"github.com/protoxon/sls/daemon/config"
-	"github.com/protoxon/sls/daemon/internal/ufs"
 	"github.com/protoxon/sls/internal/process"
 	"golang.org/x/sys/unix"
 	"gopkg.in/ini.v1"
 	"gopkg.in/yaml.v3"
 )
+
+// ConfigFile is the file handle interface required by ConfigurationFile.Parse.
+type ConfigFile interface {
+	io.ReadWriteSeeker
+	Stat() (fs.FileInfo, error)
+	Truncate(size int64) error
+	Name() string
+	Fd() uintptr
+}
 
 // The file parsing options that are available for a server configuration file.
 const (
@@ -116,7 +125,7 @@ func newTemplatableConfig(c *config.Configuration) templatableConfig {
 // Parse parses a given configuration file and updates all the values within
 // as defined in the API response from controller.
 // serverData can be nil if server information is not available.
-func (f *ConfigurationFile) Parse(file ufs.File, serverData []byte) error {
+func (f *ConfigurationFile) Parse(file ConfigFile, serverData []byte) error {
 	// Acquire an exclusive lock on the file to prevent race conditions
 	// where the server process might read the file while we're updating it.
 	fd := file.Fd()
@@ -171,7 +180,7 @@ func (f *ConfigurationFile) Parse(file ufs.File, serverData []byte) error {
 }
 
 // Parses an xml file.
-func (f *ConfigurationFile) parseXmlFile(file ufs.File) error {
+func (f *ConfigurationFile) parseXmlFile(file ConfigFile) error {
 	doc := etree.NewDocument()
 	if _, err := doc.ReadFrom(io.LimitReader(file, maxConfigFileSize)); err != nil {
 		return err
@@ -263,7 +272,7 @@ func (f *ConfigurationFile) parseXmlFile(file ufs.File) error {
 }
 
 // Parses an ini file.
-func (f *ConfigurationFile) parseIniFile(file ufs.File) error {
+func (f *ConfigurationFile) parseIniFile(file ConfigFile) error {
 	// Wrap the file in a NopCloser so the ini package doesn't close the file.
 	cfg, err := ini.Load(io.NopCloser(io.LimitReader(file, maxConfigFileSize)))
 	if err != nil {
@@ -351,7 +360,7 @@ func (f *ConfigurationFile) parseIniFile(file ufs.File) error {
 // Parses a json file updating any matching key/value pairs. If a match is not found, the
 // value is set regardless in the file. See the commentary in parseYamlFile for more details
 // about what is happening during this process.
-func (f *ConfigurationFile) parseJsonFile(file ufs.File) error {
+func (f *ConfigurationFile) parseJsonFile(file ConfigFile) error {
 	b, err := io.ReadAll(io.LimitReader(file, maxConfigFileSize))
 	if err != nil {
 		return err
@@ -383,7 +392,7 @@ func (f *ConfigurationFile) parseJsonFile(file ufs.File) error {
 
 // Parses a yaml file and updates any matching key/value pairs before persisting
 // it back to the disk.
-func (f *ConfigurationFile) parseYamlFile(file ufs.File) error {
+func (f *ConfigurationFile) parseYamlFile(file ConfigFile) error {
 	b, err := io.ReadAll(io.LimitReader(file, maxConfigFileSize))
 	if err != nil {
 		return err
@@ -436,7 +445,7 @@ func (f *ConfigurationFile) parseYamlFile(file ufs.File) error {
 // Parses a text file using basic find and replace. This is a highly inefficient method of
 // scanning a file and performing a replacement. You should attempt to use anything other
 // than this function where possible.
-func (f *ConfigurationFile) parseTextFile(file ufs.File) error {
+func (f *ConfigurationFile) parseTextFile(file ConfigFile) error {
 	b := bytes.NewBuffer(nil)
 	s := bufio.NewScanner(io.LimitReader(file, maxConfigFileSize))
 	s.Buffer(make([]byte, 0, 64*1024), maxTextScanTokenSize)
@@ -502,7 +511,7 @@ func (f *ConfigurationFile) parseTextFile(file ufs.File) error {
 // one really know what the user intended at this point? We'd need to know if
 // the value was escaped or not to begin with before setting it, which I suppose
 // can work but jesus that is going to be some annoyingly complicated logic?
-func (f *ConfigurationFile) parsePropertiesFile(file ufs.File) error {
+func (f *ConfigurationFile) parsePropertiesFile(file ConfigFile) error {
 	b, err := io.ReadAll(io.LimitReader(file, maxConfigFileSize))
 	if err != nil {
 		return err
