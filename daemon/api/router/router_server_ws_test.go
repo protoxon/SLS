@@ -259,8 +259,15 @@ func (e *stubEnv) SendCommand(command string) error {
 	}
 	return nil
 }
-func (e *stubEnv) Readlog(int) ([]string, error)         { return e.logs, nil }
-func (e *stubEnv) State() string                         { return e.state }
-func (e *stubEnv) SetState(state string)                 { e.state = state }
+func (e *stubEnv) Readlog(int) ([]string, error) { return e.logs, nil }
+func (e *stubEnv) State() string                 { return e.state }
+func (e *stubEnv) SetState(state string)         { e.state = state }
+func (e *stubEnv) SetStateIf(expected, state string) bool {
+	if e.state != expected {
+		return false
+	}
+	e.state = state
+	return true
+}
 func (e *stubEnv) Uptime(context.Context) (int64, error) { return 0, nil }
 func (e *stubEnv) SetLogCallback(func([]byte))           {}

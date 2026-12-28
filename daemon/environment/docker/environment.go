@@ -11,11 +11,11 @@ import (
 	"github.com/apex/log"
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/client"
-	"golang.org/x/sys/unix"
 	"github.com/protoxon/sls/daemon/environment"
 	"github.com/protoxon/sls/daemon/system"
 	"github.com/protoxon/sls/internal/events"
 	"github.com/protoxon/sls/internal/process"
+	"golang.org/x/sys/unix"
 )
 
 type Metadata struct {
@@ -209,6 +209,26 @@ func (e *Environment) SetState(state string) {
 		e.st.Store(state)
 		e.Events().Publish(environment.StateChangeEvent, state)
 	}
+}
+
+// SetStateIf atomically transitions the environment from expected to state and
+// publishes a state change event only when the transition succeeds.
+func (e *Environment) SetStateIf(expected, state string) bool {
+	if state != environment.ProcessOfflineState &&
+		state != environment.ProcessStartingState &&
+		state != environment.ProcessRunningState &&
+		state != environment.ProcessStoppingState &&
+		state != environment.ProcessPausedState {
+		panic(errors.New(fmt.Sprintf("invalid server state received: %s", state)))
+	}
+	if expected == state {
+		return e.State() == state
+	}
+	if !e.st.CompareAndSwap(expected, state) {
+		return false
+	}
+	e.Events().Publish(environment.StateChangeEvent, state)
+	return true
 }
 
 func (e *Environment) SetLogCallback(f func([]byte)) {

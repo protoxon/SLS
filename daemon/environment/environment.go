@@ -114,6 +114,10 @@ type ProcessEnvironment interface {
 	// to update the state externally (e.g. starting -> started).
 	SetState(string)
 
+	// SetStateIf atomically transitions the environment from expected to state
+	// and reports whether the transition succeeded.
+	SetStateIf(expected, state string) bool
+
 	// Uptime returns the current environment uptime in milliseconds. This is
 	// the time that has passed since it was last started.
 	Uptime(ctx context.Context) (int64, error)

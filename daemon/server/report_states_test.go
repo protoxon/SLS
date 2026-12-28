@@ -135,12 +135,19 @@ func (e *reportEnv) Destroy() error {
 	e.destroyed = true
 	return e.destroyErr
 }
-func (e *reportEnv) ExitState() (uint32, bool, error)        { return 0, false, nil }
-func (e *reportEnv) Create() error                           { return nil }
-func (e *reportEnv) Attach(context.Context) error            { return nil }
-func (e *reportEnv) SendCommand(string) error                { return nil }
-func (e *reportEnv) Readlog(int) ([]string, error)           { return nil, nil }
-func (e *reportEnv) State() string                           { return e.state }
-func (e *reportEnv) SetState(state string)                   { e.state = state }
-func (e *reportEnv) Uptime(context.Context) (int64, error)   { return 0, nil }
-func (e *reportEnv) SetLogCallback(func([]byte))             {}
+func (e *reportEnv) ExitState() (uint32, bool, error) { return 0, false, nil }
+func (e *reportEnv) Create() error                    { return nil }
+func (e *reportEnv) Attach(context.Context) error     { return nil }
+func (e *reportEnv) SendCommand(string) error         { return nil }
+func (e *reportEnv) Readlog(int) ([]string, error)    { return nil, nil }
+func (e *reportEnv) State() string                    { return e.state }
+func (e *reportEnv) SetState(state string)            { e.state = state }
+func (e *reportEnv) SetStateIf(expected, state string) bool {
+	if e.state != expected {
+		return false
+	}
+	e.state = state
+	return true
+}
+func (e *reportEnv) Uptime(context.Context) (int64, error) { return 0, nil }
+func (e *reportEnv) SetLogCallback(func([]byte))           {}
