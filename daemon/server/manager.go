@@ -241,24 +241,26 @@ func (m *Manager) initServer(ctx context.Context, req models.ServerConfiguration
 	}()
 
 	s.persists = req.Persists
-	s.Config().SkipInstallScripts = req.SkipInstallScript
 	s.Remove = func() {
 		m.Remove(s.id)
 	}
-	s.Config().Build = environment.Limits(req.Limits)
-	s.Config().Allocations = environment.Allocations(req.Allocations)
 	s.id = req.Id
 
 	// Replace the server.build.default.port variable with the servers actual port
 	// todo add support for other variables in the invocation
 	invocation := req.Invocation
-	invocation = strings.ReplaceAll(invocation, "{{server.build.default.port}}", fmt.Sprintf("%d", s.Config().Allocations.DefaultMapping.Port))
+	invocation = strings.ReplaceAll(invocation, "{{server.build.default.port}}", fmt.Sprintf("%d", req.Allocations.DefaultMapping.Port))
 
-	s.Config().Invocation = invocation
+	s.cfg.mu.Lock()
+	s.cfg.SkipInstallScripts = req.SkipInstallScript
+	s.cfg.Build = environment.Limits(req.Limits)
+	s.cfg.Allocations = environment.Allocations(req.Allocations)
+	s.cfg.Invocation = invocation
+	s.cfg.Container.Image = req.Image
+	s.cfg.SoftwareVersion = req.SoftwareVersion
+	s.cfg.CrashDetectionEnabled = config.Get().System.CrashDetection.CrashDetectionEnabled
+	s.cfg.mu.Unlock()
 	s.SetProcessConfiguration(req.ProcessConfiguration)
-	s.Config().Container.Image = req.Image
-	s.Config().SoftwareVersion = req.SoftwareVersion
-	s.Config().CrashDetectionEnabled = config.Get().System.CrashDetection.CrashDetectionEnabled
 
 	// Get the path of the base server folder
 	serverFolder, err := resolveServerFolder(req.ServerFolder)
@@ -295,6 +297,7 @@ func (m *Manager) initServer(ctx context.Context, req models.ServerConfiguration
 			ReadOnly: m.ReadOnly,
 		}))
 	}
+	s.cfg.mu.Lock()
 	s.cfg.Mounts = mounts
 
 	// Set environment variables from the state configuration
@@ -305,6 +308,8 @@ func (m *Manager) initServer(ctx context.Context, req models.ServerConfiguration
 		}
 		s.cfg.EnvVars = envVars
 	}
+	s.cfg.Copy = req.State.Copy
+	s.cfg.mu.Unlock()
 
 	s.volumes = append([]models.Volume(nil), req.State.Volumes...)
 	s.snapshots = append([]api.SnapshotMount(nil), req.Snapshots...)
@@ -322,10 +327,6 @@ func (m *Manager) initServer(ctx context.Context, req models.ServerConfiguration
 	// Base overlay only. Artifact pull and volume lowerdirs happen on first start.
 	ov.NewOverlay(system.PathId("/"), []string{serverFolder}, volume)
 
-	// Set files to copy into the server filesystem
-	// These will be copied when the server starts
-	s.cfg.Copy = req.State.Copy
-
 	s.fs, err = filesystem.New(volume, ov, s.DiskSpace())
 	if err != nil {
 		return nil, errors.WithStackIf(err)
@@ -335,7 +336,7 @@ func (m *Manager) initServer(ctx context.Context, req models.ServerConfiguration
 	settings := environment.Settings{
 		Mounts:      s.Mounts(),
 		Allocations: s.Config().Allocations,
-		Limits:      s.cfg.Build,
+		Limits:      s.Config().Build,
 		Labels:      s.cfg.Labels,
 	}
 

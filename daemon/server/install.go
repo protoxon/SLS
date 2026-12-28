@@ -647,7 +647,7 @@ func (ip *InstallationProcess) resourceLimits() container.Resources {
 
 	// Create a copy of the configuration, so we're not accidentally making
 	// changes to the underlying server build data.
-	c := *ip.Server.Config()
+	c := ip.Server.Config()
 	cfg := c.Build
 	if cfg.MemoryLimit < limits.Memory {
 		cfg.MemoryLimit = limits.Memory

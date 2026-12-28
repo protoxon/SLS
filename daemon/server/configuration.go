@@ -54,10 +54,8 @@ type Configuration struct {
 	SoftwareVersion string `json:"software_version,omitempty"`
 }
 
-func (s *Server) Config() *Configuration {
-	s.cfg.mu.RLock()
-	defer s.cfg.mu.RUnlock()
-	return &s.cfg
+func (s *Server) Config() Configuration {
+	return s.cfg.snapshot()
 }
 
 // snapshot returns a copy of the configuration that is read while holding the

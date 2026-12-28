@@ -325,7 +325,7 @@ func (s *Server) delete(reason string) error {
 
 	// Immediately suspend the server to prevent a user from attempting
 	// to start it while this process is running.
-	s.Config().SetSuspended(true)
+	s.cfg.SetSuspended(true)
 
 	// Notify all websocket clients that the server is being deleted.
 	s.Events().Publish(DeletedEvent, nil)

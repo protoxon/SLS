@@ -1,132 +1,138 @@
 package process
 
 import (
+	"bytes"
 	"encoding/json"
 
 	"emperror.dev/errors"
 	"github.com/apex/log"
-	"github.com/buger/jsonparser"
+)
+
+// ValueType identifies the JSON scalar type of a ReplaceValue.
+type ValueType int
+
+const (
+	ValueUnknown ValueType = iota
+	ValueString
+	ValueNumber
+	ValueBoolean
+	ValueNull
 )
 
 type ReplaceValue struct {
-	value     []byte
-	valueType jsonparser.ValueType
+	raw       []byte // original JSON token bytes (e.g. `"foo"`, `42`, `true`, `null`)
+	str       string // unescaped string value for ValueString
+	valueType ValueType
+}
+
+func parseReplaceValue(raw json.RawMessage) (ReplaceValue, error) {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 {
+		return ReplaceValue{valueType: ValueUnknown}, nil
+	}
+	switch trimmed[0] {
+	case '"':
+		var s string
+		if err := json.Unmarshal(trimmed, &s); err != nil {
+			return ReplaceValue{}, err
+		}
+		// Keep raw unquoted contents (matching historical Value() semantics).
+		return ReplaceValue{raw: trimmed[1 : len(trimmed)-1], str: s, valueType: ValueString}, nil
+	case 't', 'f':
+		var b bool
+		if err := json.Unmarshal(trimmed, &b); err != nil {
+			return ReplaceValue{}, err
+		}
+		return ReplaceValue{raw: trimmed, valueType: ValueBoolean}, nil
+	case 'n':
+		if bytes.Equal(trimmed, []byte("null")) {
+			return ReplaceValue{raw: trimmed, valueType: ValueNull}, nil
+		}
+		return ReplaceValue{}, errors.New("parser: invalid null token in replace_with")
+	default:
+		if trimmed[0] == '-' || (trimmed[0] >= '0' && trimmed[0] <= '9') {
+			var n json.Number
+			if err := json.Unmarshal(trimmed, &n); err != nil {
+				return ReplaceValue{}, err
+			}
+			return ReplaceValue{raw: trimmed, valueType: ValueNumber}, nil
+		}
+		return ReplaceValue{raw: append([]byte(nil), trimmed...), valueType: ValueUnknown}, nil
+	}
 }
 
 // NewReplaceValue creates a new ReplaceValue from an interface{} value.
 // It marshals the value to JSON and determines its type by inspecting the JSON bytes.
 func NewReplaceValue(value interface{}) (*ReplaceValue, error) {
-	// Strings are stored unquoted to match jsonparser.Get and config file patching.
-	if s, ok := value.(string); ok {
-		return &ReplaceValue{
-			value:     []byte(s),
-			valueType: jsonparser.String,
-		}, nil
-	}
-
-	// Marshal the value to JSON to get the proper representation
 	jsonBytes, err := json.Marshal(value)
 	if err != nil {
 		return nil, err
 	}
-
-	// Determine the value type by checking the first byte of the JSON
-	// jsonparser.Get requires a path, so for raw JSON values we need to determine type manually
-	var valueType jsonparser.ValueType
-	if len(jsonBytes) == 0 {
-		return nil, errors.New("empty JSON value")
+	rv, err := parseReplaceValue(jsonBytes)
+	if err != nil {
+		return nil, err
 	}
-
-	firstByte := jsonBytes[0]
-	switch firstByte {
-	case '"':
-		valueType = jsonparser.String
-	case 't', 'f': // true or false
-		valueType = jsonparser.Boolean
-	case 'n': // null
-		valueType = jsonparser.Null
-	case '-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
-		valueType = jsonparser.Number
-	case '[':
-		valueType = jsonparser.Array
-	case '{':
-		valueType = jsonparser.Object
-	default:
-		return nil, errors.Errorf("unexpected JSON value type starting with byte: %c", firstByte)
-	}
-
-	return &ReplaceValue{
-		value:     jsonBytes,
-		valueType: valueType,
-	}, nil
+	return &rv, nil
 }
 
-// Value returns the underlying value of the replacement. Be aware that this
-// can include escaped UTF-8 sequences that will need to be handled by the caller
-// in order to avoid accidentally injecting invalid sequences into the running
-// process.
-//
-// For example the expected value may be "§Foo" but you'll be working directly
-// with "\u00a7FOo" for this value. This will cause user pain if not solved since
-// that is clearly not the value they were expecting to be using.
+// Value returns the raw bytes of the replacement (without surrounding JSON quotes
+// for strings).
 func (cv *ReplaceValue) Value() []byte {
-	return cv.value
+	return cv.raw
 }
 
-// Type returns the underlying data type for the Value field.
-func (cv *ReplaceValue) Type() jsonparser.ValueType {
+// Type returns the underlying JSON scalar type for the Value field.
+func (cv *ReplaceValue) Type() ValueType {
 	return cv.valueType
 }
 
-// String returns the value as a string representation. This will automatically
-// handle casting the UTF-8 sequence into the expected value, switching something
-// like "\u00a7Foo" into "§Foo".
+// String returns the replacement value as a decoded Go string.
 func (cv *ReplaceValue) String() string {
 	switch cv.Type() {
-	case jsonparser.String:
-		str, err := jsonparser.ParseString(cv.value)
-		if err != nil {
-			panic(errors.Wrap(err, "parser: could not parse value"))
-		}
-		return str
-	case jsonparser.Null:
+	case ValueString:
+		return cv.str
+	case ValueNull:
 		return "<nil>"
-	case jsonparser.Boolean:
-		return string(cv.value)
-	case jsonparser.Number:
-		return string(cv.value)
+	case ValueBoolean, ValueNumber:
+		return string(cv.raw)
 	default:
 		return "<invalid>"
 	}
 }
 
+// Bytes returns the decoded bytes of the replacement value.
 func (cv *ReplaceValue) Bytes() []byte {
 	switch cv.Type() {
-	case jsonparser.String:
-		var stackbuf [64]byte
-		bU, err := jsonparser.Unescape(cv.value, stackbuf[:])
-		if err != nil {
-			panic(errors.Wrap(err, "parser: could not parse value"))
-		}
-		return bU
-	case jsonparser.Null:
+	case ValueString:
+		return []byte(cv.str)
+	case ValueNull:
 		return []byte("<nil>")
-	case jsonparser.Boolean:
-		return cv.value
-	case jsonparser.Number:
-		return cv.value
+	case ValueBoolean, ValueNumber:
+		return cv.raw
 	default:
 		return []byte("<invalid>")
 	}
 }
 
 // MarshalJSON returns the raw JSON bytes for the value.
-func (cv *ReplaceValue) MarshalJSON() ([]byte, error) {
-	// Re-quote strings when writing JSON; unquoted bytes are not valid JSON tokens.
-	if cv.valueType == jsonparser.String {
-		return json.Marshal(string(cv.value))
+func (cv ReplaceValue) MarshalJSON() ([]byte, error) {
+	if cv.valueType == ValueString {
+		return json.Marshal(cv.str)
 	}
-	return cv.value, nil
+	if len(cv.raw) == 0 {
+		return []byte("null"), nil
+	}
+	return cv.raw, nil
+}
+
+// UnmarshalJSON decodes a JSON scalar into a ReplaceValue.
+func (cv *ReplaceValue) UnmarshalJSON(data []byte) error {
+	rv, err := parseReplaceValue(data)
+	if err != nil {
+		return err
+	}
+	*cv = rv
+	return nil
 }
 
 type ConfigurationParser string
@@ -175,71 +181,11 @@ func (f *ConfigurationFile) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// ConfigurationFileReplacement defines a single find/replace instance for a
-// given server configuration file.
-type ConfigurationFileReplacement struct {
-	Match       string       `json:"match"`
-	IfValue     string       `json:"if_value"`
-	ReplaceWith ReplaceValue `json:"replace_with"`
-}
-
-// UnmarshalJSON handles unmarshaling the JSON representation into a struct that
-// provides more useful data to this functionality.
-func (cfr *ConfigurationFileReplacement) UnmarshalJSON(data []byte) error {
-	var fields map[string]json.RawMessage
-	if err := json.Unmarshal(data, &fields); err != nil {
-		return err
-	}
-
-	matchRaw, ok := fields["match"]
-	if !ok {
-		return errors.New("parser: replacement is missing the \"match\" field")
-	}
-	m, err := scalarString(matchRaw, "match")
-	if err != nil {
-		return err
-	}
-	cfr.Match = m
-
-	if ifRaw, ok := fields["if_value"]; ok {
-		iv, err := scalarString(ifRaw, "if_value")
-		if err != nil {
-			return err
-		}
-		cfr.IfValue = iv
-	}
-
-	_, ok = fields["replace_with"]
-	if !ok {
-		// Fallback to the legacy "value" key for older eggs.
-		_, ok = fields["value"]
-		if !ok {
-			return errors.New("parser: replacement is missing the \"replace_with\" field")
-		}
-	}
-
-	rw, dt, _, err := jsonparser.Get(data, "replace_with")
-	if err != nil {
-		if err != jsonparser.KeyPathNotFoundError {
-			return err
-		}
-		rw, dt, _, err = jsonparser.Get(data, "value")
-		if err != nil {
-			return err
-		}
-	}
-	cfr.ReplaceWith = ReplaceValue{
-		value:     rw,
-		valueType: dt,
-	}
-
-	return nil
-}
-
 // scalarString decodes a JSON scalar (string, number, boolean, or null) as text.
+// Controller encodes numeric keys such as "25565" as JSON numbers.
 func scalarString(raw json.RawMessage, key string) (string, error) {
-	trimmed := bytesTrimSpace(raw)
-	if len(trimmed) == 0 || string(trimmed) == "null" {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
 		return "", nil
 	}
 	switch trimmed[0] {
@@ -267,13 +213,53 @@ func scalarString(raw json.RawMessage, key string) (string, error) {
 	}
 }
 
-func bytesTrimSpace(b []byte) []byte {
-	i, j := 0, len(b)
-	for i < j && (b[i] == ' ' || b[i] == '\t' || b[i] == '\n' || b[i] == '\r') {
-		i++
+// ConfigurationFileReplacement defines a single find/replace instance for a
+// given server configuration file.
+type ConfigurationFileReplacement struct {
+	Match       string       `json:"match"`
+	IfValue     string       `json:"if_value"`
+	ReplaceWith ReplaceValue `json:"replace_with"`
+}
+
+// UnmarshalJSON decodes a single find/replace configuration entry.
+func (cfr *ConfigurationFileReplacement) UnmarshalJSON(data []byte) error {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return err
 	}
-	for j > i && (b[j-1] == ' ' || b[j-1] == '\t' || b[j-1] == '\n' || b[j-1] == '\r') {
-		j--
+
+	matchRaw, ok := fields["match"]
+	if !ok {
+		return errors.New("parser: replacement is missing the \"match\" field")
 	}
-	return b[i:j]
+	m, err := scalarString(matchRaw, "match")
+	if err != nil {
+		return err
+	}
+	cfr.Match = m
+
+	if ifRaw, ok := fields["if_value"]; ok {
+		iv, err := scalarString(ifRaw, "if_value")
+		if err != nil {
+			return err
+		}
+		cfr.IfValue = iv
+	}
+
+	rwRaw, ok := fields["replace_with"]
+	if !ok {
+		// Fallback to the legacy "value" key.
+		rwRaw, ok = fields["value"]
+		if !ok {
+			return errors.New("parser: replacement is missing the \"replace_with\" field")
+		}
+	}
+
+	rv, err := parseReplaceValue(rwRaw)
+	if err != nil {
+		return err
+	}
+	cfr.ReplaceWith = rv
+
+	return nil
 }
