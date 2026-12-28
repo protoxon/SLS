@@ -58,6 +58,12 @@ func Start(ctx context.Context) (*Running, error) {
 	log.Debug("running in debug mode")
 	log.WithField("config_file", config.Path).Info("loading configuration from file")
 
+	if err := config.ConfigureTimezone(); err != nil {
+		cancel()
+		log.WithField("error", err).Fatal("failed to detect system timezone or use supplied configuration value")
+	}
+	log.WithField("timezone", config.Get().System.Timezone).Info("configured sls with system timezone")
+
 	if err := config.EnsureSLSUser(); err != nil {
 		cancel()
 		log.WithField("error", err).Fatal("failed to create sls system user")

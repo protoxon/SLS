@@ -50,10 +50,14 @@ type client struct {
 // requests to the node
 func New(base string, opts ...ClientOption) Client {
 	ctx, cancel := context.WithCancel(context.Background())
+	timeout := 15 * time.Second
+	if cfg := config.Get(); cfg != nil && cfg.RemoteQuery.Timeout > 0 {
+		timeout = time.Second * time.Duration(cfg.RemoteQuery.Timeout)
+	}
 	c := client{
 		baseUrl: base,
 		httpClient: &http.Client{
-			Timeout: time.Second * 15,
+			Timeout: timeout,
 		},
 		maxAttempts: 0,
 		ctx:         ctx,
@@ -71,8 +75,12 @@ func New(base string, opts ...ClientOption) Client {
 func NewFromConfig() Client {
 	cfg := config.Get()
 	opts := []ClientOption{WithCredentials(cfg.RemoteApi.Token)}
+	timeout := 15 * time.Second
+	if cfg.RemoteQuery.Timeout > 0 {
+		timeout = time.Second * time.Duration(cfg.RemoteQuery.Timeout)
+	}
 	if socket := cfg.RemoteApi.Socket.ActivePath(); socket != "" {
-		opts = append(opts, WithHttpClient(httpunix.Client(socket, 15*time.Second)))
+		opts = append(opts, WithHttpClient(httpunix.Client(socket, timeout)))
 	}
 	return New(cfg.RemoteApi.Url, opts...)
 }

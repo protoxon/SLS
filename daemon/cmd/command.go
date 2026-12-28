@@ -7,11 +7,11 @@ import (
 	"strings"
 
 	"github.com/mitchellh/colorstring"
-	"github.com/spf13/cobra"
 	"github.com/protoxon/sls/daemon/config"
 	"github.com/protoxon/sls/daemon/log"
 	"github.com/protoxon/sls/daemon/system"
 	"github.com/protoxon/sls/internal/message"
+	"github.com/spf13/cobra"
 )
 
 var (
@@ -81,7 +81,9 @@ func Prepare(opts PrepareOptions) error {
 		return err
 	}
 	if opts.Debug != nil {
-		config.Get().Debug = *opts.Debug
+		config.Update(func(c *config.Configuration) {
+			c.Debug = *opts.Debug
+		})
 	}
 	if opts.InitLogging {
 		log.InitLogging()

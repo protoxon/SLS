@@ -2,6 +2,7 @@ package config
 
 import (
 	"bytes"
+	"context"
 	"crypto/tls"
 	_ "embed"
 	"fmt"
@@ -10,6 +11,7 @@ import (
 	"os/user"
 	"path"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -446,6 +448,11 @@ func ConfigureDirectories() error {
 		return err
 	}
 
+	log.WithField("path", config.System.TmpDirectory).Debug("ensuring temporary data directory exists")
+	if err := os.MkdirAll(config.System.TmpDirectory, 0o700); err != nil {
+		return err
+	}
+
 	log.WithField("path", config.System.Volumes).Debug("ensuring volumes directory exists")
 	if err := os.MkdirAll(config.System.Volumes, 0o700); err != nil {
 		return err
@@ -542,7 +549,8 @@ func EnsureSLSUser() error {
 	// If an error is returned but it isn't the unknown user error just abort
 	// the process entirely. If we did find a user, return it immediately.
 	if err != nil {
-		if _, ok := err.(user.UnknownUserError); !ok {
+		var unknownErr user.UnknownUserError
+		if !errors.As(err, &unknownErr) {
 			return err
 		}
 	} else {
@@ -854,6 +862,11 @@ func loadConfigFromFile(path string) error {
 	if envToken := os.Getenv("SLS_TOKEN"); envToken != "" {
 		config.RemoteApi.Token = envToken
 	}
+	token, err := Expand(config.RemoteApi.Token)
+	if err != nil {
+		return errors.Wrap(err, "config: failed to load remote token")
+	}
+	config.RemoteApi.Token = token
 
 	if err := ValidateImagePullPolicy(&config.Docker); err != nil {
 		return errors.Wrap(err, "config: invalid docker settings")
@@ -876,9 +889,20 @@ func Set(c *Configuration) {
 	config = c
 }
 
-// Get returns the global configuration instance.
+// Get returns a copy of the global configuration instance.
+//
+// Be aware that you CANNOT make modifications to the currently stored configuration
+// by modifying the struct returned by this function. The only way to make
+// modifications is by using the Update() function and passing data through in
+// the callback.
 func Get() *Configuration {
-	return config
+	mutex.RLock()
+	defer mutex.RUnlock()
+	if config == nil {
+		return nil
+	}
+	c := *config
+	return &c
 }
 
 func writeDefaultConfig(path string) error {
@@ -930,4 +954,69 @@ func Update(callback func(c *Configuration)) {
 	mutex.Lock()
 	defer mutex.Unlock()
 	callback(config)
+}
+
+// ConfigureTimezone sets the timezone data for the configuration if it is
+// currently missing. If a value has been set, this functionality will only run
+// to validate that the timezone being used is valid.
+//
+// This function IS NOT thread-safe.
+func ConfigureTimezone() error {
+	tz := os.Getenv("TZ")
+	if config.System.Timezone == "" && tz != "" {
+		config.System.Timezone = tz
+	}
+	if config.System.Timezone == "" {
+		b, err := os.ReadFile("/etc/timezone")
+		if err != nil {
+			if !errors.Is(err, os.ErrNotExist) {
+				return fmt.Errorf("config: failed to open timezone file: %w", err)
+			}
+
+			config.System.Timezone = "UTC"
+			ctx, cancel := context.WithTimeout(context.Background(), time.Second*5)
+			defer cancel()
+			out, err := exec.CommandContext(ctx, "timedatectl").Output()
+			if err != nil {
+				log.WithError(err).Warn("failed to execute \"timedatectl\" to determine system timezone, falling back to UTC")
+				return nil
+			}
+
+			r := regexp.MustCompile(`Time zone: ([\w/]+)`)
+			matches := r.FindSubmatch(out)
+			if len(matches) != 2 || string(matches[1]) == "" {
+				log.Warn("failed to parse timezone from \"timedatectl\" output, falling back to UTC")
+				return nil
+			}
+			config.System.Timezone = string(matches[1])
+		} else {
+			config.System.Timezone = string(b)
+		}
+	}
+
+	config.System.Timezone = regexp.MustCompile(`(?i)[^a-z_/]+`).ReplaceAllString(config.System.Timezone, "")
+	if _, err := time.LoadLocation(config.System.Timezone); err != nil {
+		return fmt.Errorf("the supplied timezone %s is invalid: %w", config.System.Timezone, err)
+	}
+	return nil
+}
+
+// Expand expands an input string by calling [os.ExpandEnv] to expand all
+// environment variables, then checks if the value is prefixed with `file://`
+// to support reading the value from a file.
+func Expand(v string) (string, error) {
+	v = os.ExpandEnv(v)
+
+	const filePrefix = "file://"
+	if strings.HasPrefix(v, filePrefix) {
+		p := v[len(filePrefix):]
+
+		b, err := os.ReadFile(p) //nolint:gosec // file:// values come from the operator's config
+		if err != nil {
+			return "", err
+		}
+		v = string(bytes.TrimRight(bytes.TrimRight(b, "\r"), "\n"))
+	}
+
+	return v, nil
 }

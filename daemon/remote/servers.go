@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"sync"
 
-	"golang.org/x/sync/errgroup"
 	"github.com/protoxon/sls/daemon/models"
 	"github.com/protoxon/sls/internal/api"
+	"golang.org/x/sync/errgroup"
 )
 
 const (
@@ -56,6 +56,7 @@ func (c *client) GetServers(ctx context.Context, limit int) ([]models.ServerConf
 	var mu sync.Mutex
 	if meta.LastPage > 1 {
 		g, ctx := errgroup.WithContext(ctx)
+		g.SetLimit(8)
 		for page := meta.CurrentPage + 1; page <= meta.LastPage; page++ {
 			page := page
 			g.Go(func() error {

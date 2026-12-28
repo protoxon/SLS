@@ -167,8 +167,9 @@ func (c *client) request(ctx context.Context, method, path string, body *bytes.B
 		return nil
 	}, c.backoff(ctx))
 	if err != nil {
-		if v, ok := err.(*backoff.PermanentError); ok {
-			return nil, v.Unwrap()
+		var permanent *backoff.PermanentError
+		if errors.As(err, &permanent) {
+			return nil, permanent.Unwrap()
 		}
 		return nil, err
 	}
@@ -180,7 +181,7 @@ func isUnregistered(resp *Response) bool {
 	// Check for 412 Precondition Failed (explicit unregistered error)
 	if resp.StatusCode == http.StatusPreconditionFailed {
 		// Read the body into memory
-		body, err := io.ReadAll(resp.Body)
+		body, err := resp.Read()
 		if err != nil {
 			return false
 		}
@@ -253,13 +254,25 @@ func (r *Response) HasError() bool {
 // Reads the body from the response and returns it, then replaces it on the response
 // so that it can be read again later. This does not close the response body, so any
 // functions calling this should be sure to manually defer a Body.Close() call.
+const maxResponseBodySize = 16 << 20
+
+// Reads the body from the response and returns it, then replaces it on the response
+// so that it can be read again later. This does not close the response body, so any
+// functions calling this should be sure to manually defer a Body.Close() call.
 func (r *Response) Read() ([]byte, error) {
-	var b []byte
 	if r.Response == nil {
 		return nil, errors.New("remote: attempting to read missing response")
 	}
+	var b []byte
 	if r.Response.Body != nil {
-		b, _ = io.ReadAll(r.Response.Body)
+		var err error
+		b, err = io.ReadAll(io.LimitReader(r.Response.Body, maxResponseBodySize+1))
+		if err != nil {
+			return nil, fmt.Errorf("remote: failed to read response body: %w", err)
+		}
+		if len(b) > maxResponseBodySize {
+			return nil, errors.New("remote: response body exceeds maximum allowed size")
+		}
 	}
 	r.Response.Body = io.NopCloser(bytes.NewBuffer(b))
 	return b, nil
