@@ -453,6 +453,9 @@ func (s *Server) SyncWithConfiguration(cfg models.ServerConfiguration) error {
 	if cfg.ProcessConfiguration == nil {
 		return errors.New("server: configuration returned by Controller is missing process configuration")
 	}
+	if _, err := resolveServerFolder(cfg.ServerFolder); err != nil {
+		return err
+	}
 
 	// Filter out any nil startup matchers so console matching never dereferences nil.
 	if len(cfg.ProcessConfiguration.Startup.Done) > 0 {

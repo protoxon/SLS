@@ -306,12 +306,8 @@ func cowTargetDepth(target string) int {
 
 func resolveVolumeDir(v models.Volume, volumesRoot string) (string, error) {
 	name := volumeName(v)
-	resolved := filepath.Join(volumesRoot, filepath.Clean(v.Source))
-	absResolved, err := filepath.Abs(resolved)
+	_, absResolved, err := joinUnderRoot(volumesRoot, filepath.Clean(v.Source), true)
 	if err != nil {
-		return "", errors.Wrapf(ErrInvalidServerConfig, "volume '%s': invalid source path: %s", name, v.Source)
-	}
-	if !filesystem.WithinPath(absResolved, volumesRoot) {
 		return "", errors.Wrapf(ErrInvalidServerConfig, "volume '%s': invalid source path: %s source path must be under %s", name, v.Source, volumesRoot)
 	}
 	if exists, err := overlay.DirExists(absResolved); err != nil {

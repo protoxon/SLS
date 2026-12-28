@@ -171,23 +171,9 @@ func resolveMountPath(p string, containerUid int) (string, error) {
 		return "", errors.New("path is not absolute")
 	}
 
-	resolved, err := filepath.EvalSymlinks(p)
+	resolved, err := resolveExistingPath(p)
 	if err != nil {
-		if !errors.Is(err, fs.ErrNotExist) {
-			return "", err
-		}
-		// Resolve the deepest part of the path that exists.
-		existing, missing := p, ""
-		for {
-			existing, missing = filepath.Dir(existing), filepath.Join(filepath.Base(existing), missing)
-			if resolved, err = filepath.EvalSymlinks(existing); err == nil {
-				resolved = filepath.Join(resolved, missing)
-				break
-			}
-			if !errors.Is(err, fs.ErrNotExist) {
-				return "", err
-			}
-		}
+		return "", err
 	}
 
 	for _, v := range []string{p, resolved} {

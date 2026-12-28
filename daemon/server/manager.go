@@ -261,7 +261,10 @@ func (m *Manager) initServer(ctx context.Context, req models.ServerConfiguration
 	s.Config().CrashDetectionEnabled = config.Get().System.CrashDetection.CrashDetectionEnabled
 
 	// Get the path of the base server folder
-	serverFolder := filepath.Join(config.Get().System.Servers, req.ServerFolder)
+	serverFolder, err := resolveServerFolder(req.ServerFolder)
+	if err != nil {
+		return nil, err
+	}
 
 	// If the server does not have an installation script or is configured to skip it check to ensure
 	// that the server folder exists before proceeding that way if it doesn't exist we can send an error back to the user
