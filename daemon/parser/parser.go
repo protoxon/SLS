@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"strconv"
 	"strings"
@@ -30,6 +31,61 @@ const (
 	Json       = "json"
 	Xml        = "xml"
 )
+
+// maxTextScanTokenSize bounds how large a single line the "file" parser will buffer.
+const maxTextScanTokenSize = 64 * 1024 * 1024
+
+// maxConfigFileSize caps how large a configuration file we'll attempt to parse.
+const maxConfigFileSize = 64 * 1024 * 1024
+
+// maxXMLDepth is the deepest element nesting of an XML configuration file that
+// is rewritten. Real configuration files are far shallower than this.
+const maxXMLDepth = 512
+
+// xmlDepth returns the element nesting depth of the tree rooted at root.
+func xmlDepth(root *etree.Element) int {
+	if root == nil {
+		return 0
+	}
+	type frame struct {
+		e *etree.Element
+		d int
+	}
+	stack := []frame{{root, 1}}
+	depth := 0
+	for len(stack) > 0 {
+		f := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		if f.d > depth {
+			depth = f.d
+		}
+		for _, c := range f.e.ChildElements() {
+			stack = append(stack, frame{c, f.d + 1})
+		}
+	}
+	return depth
+}
+
+// limitedBuffer caps buffered writes to limit bytes so serialized output cannot
+// grow without bound.
+type limitedBuffer struct {
+	bytes.Buffer
+	limit int64
+}
+
+func (b *limitedBuffer) Write(p []byte) (int, error) {
+	if int64(b.Len())+int64(len(p)) > b.limit {
+		return 0, errors.New("parser: serialized configuration exceeds maximum allowed size")
+	}
+	return b.Buffer.Write(p)
+}
+
+func refuseOversizedWrite(name string, size int) error {
+	if size > maxConfigFileSize {
+		return fmt.Errorf("parser: refusing to write configuration file %q: result exceeds limit of %d bytes", name, maxConfigFileSize)
+	}
+	return nil
+}
 
 type ConfigurationFile struct {
 	process.ConfigurationFile
@@ -74,6 +130,16 @@ func (f *ConfigurationFile) Parse(file ufs.File, serverData []byte) error {
 		}
 	}()
 
+	// Refuse to parse files larger than the cap. Every parser below buffers the
+	// whole file in memory, and the contents are untrusted server-owned input, so
+	// this guards the daemon against being OOM'd by an oversized config. The
+	// server is still free to boot with the file as-is; we just don't rewrite it.
+	if info, err := file.Stat(); err != nil {
+		return err
+	} else if info.Size() > maxConfigFileSize {
+		return fmt.Errorf("parser: refusing to parse configuration file %q: size %d exceeds limit of %d bytes", file.Name(), info.Size(), maxConfigFileSize)
+	}
+
 	if mb, err := json.Marshal(newTemplatableConfig(config.Get())); err != nil {
 		return err
 	} else {
@@ -107,8 +173,13 @@ func (f *ConfigurationFile) Parse(file ufs.File, serverData []byte) error {
 // Parses an xml file.
 func (f *ConfigurationFile) parseXmlFile(file ufs.File) error {
 	doc := etree.NewDocument()
-	if _, err := doc.ReadFrom(file); err != nil {
+	if _, err := doc.ReadFrom(io.LimitReader(file, maxConfigFileSize)); err != nil {
 		return err
+	}
+	// The server still boots with the file as it is, the same as for files over
+	// the size limit.
+	if depth := xmlDepth(doc.Root()); depth > maxXMLDepth {
+		return fmt.Errorf("parser: refusing to parse configuration file %q: element nesting depth %d exceeds limit of %d", f.FileName, depth, maxXMLDepth)
 	}
 
 	// If there is no root we should create a basic start to the file. This isn't required though,
@@ -176,8 +247,16 @@ func (f *ConfigurationFile) parseXmlFile(file ufs.File) error {
 	// Ensure the XML is indented properly.
 	doc.Indent(2)
 
+	buf := &limitedBuffer{limit: maxConfigFileSize}
+	if _, err := doc.WriteTo(buf); err != nil {
+		return err
+	}
+	if err := refuseOversizedWrite(f.FileName, buf.Len()); err != nil {
+		return err
+	}
+
 	// Write the XML to the file.
-	if _, err := doc.WriteTo(file); err != nil {
+	if _, err := file.Write(buf.Bytes()); err != nil {
 		return err
 	}
 	return nil
@@ -186,7 +265,7 @@ func (f *ConfigurationFile) parseXmlFile(file ufs.File) error {
 // Parses an ini file.
 func (f *ConfigurationFile) parseIniFile(file ufs.File) error {
 	// Wrap the file in a NopCloser so the ini package doesn't close the file.
-	cfg, err := ini.Load(io.NopCloser(file))
+	cfg, err := ini.Load(io.NopCloser(io.LimitReader(file, maxConfigFileSize)))
 	if err != nil {
 		return err
 	}
@@ -256,7 +335,14 @@ func (f *ConfigurationFile) parseIniFile(file ufs.File) error {
 		return err
 	}
 
-	if _, err := cfg.WriteTo(file); err != nil {
+	var buf bytes.Buffer
+	if _, err := cfg.WriteTo(&buf); err != nil {
+		return err
+	}
+	if err := refuseOversizedWrite(f.FileName, buf.Len()); err != nil {
+		return err
+	}
+	if _, err := file.Write(buf.Bytes()); err != nil {
 		return err
 	}
 	return nil
@@ -266,7 +352,7 @@ func (f *ConfigurationFile) parseIniFile(file ufs.File) error {
 // value is set regardless in the file. See the commentary in parseYamlFile for more details
 // about what is happening during this process.
 func (f *ConfigurationFile) parseJsonFile(file ufs.File) error {
-	b, err := io.ReadAll(file)
+	b, err := io.ReadAll(io.LimitReader(file, maxConfigFileSize))
 	if err != nil {
 		return err
 	}
@@ -283,8 +369,13 @@ func (f *ConfigurationFile) parseJsonFile(file ufs.File) error {
 		return err
 	}
 
+	out := data.BytesIndent("", "    ")
+	if err := refuseOversizedWrite(f.FileName, len(out)); err != nil {
+		return err
+	}
+
 	// Write the data to the file.
-	if _, err := io.Copy(file, bytes.NewReader(data.BytesIndent("", "    "))); err != nil {
+	if _, err := io.Copy(file, bytes.NewReader(out)); err != nil {
 		return errors.Wrap(err, "parser: failed to write properties file to disk")
 	}
 	return nil
@@ -293,7 +384,7 @@ func (f *ConfigurationFile) parseJsonFile(file ufs.File) error {
 // Parses a yaml file and updates any matching key/value pairs before persisting
 // it back to the disk.
 func (f *ConfigurationFile) parseYamlFile(file ufs.File) error {
-	b, err := io.ReadAll(file)
+	b, err := io.ReadAll(io.LimitReader(file, maxConfigFileSize))
 	if err != nil {
 		return err
 	}
@@ -331,6 +422,10 @@ func (f *ConfigurationFile) parseYamlFile(file ufs.File) error {
 		return err
 	}
 
+	if err := refuseOversizedWrite(f.FileName, len(marshaled)); err != nil {
+		return err
+	}
+
 	// Write the data to the file.
 	if _, err := io.Copy(file, bytes.NewReader(marshaled)); err != nil {
 		return errors.Wrap(err, "parser: failed to write properties file to disk")
@@ -343,7 +438,8 @@ func (f *ConfigurationFile) parseYamlFile(file ufs.File) error {
 // than this function where possible.
 func (f *ConfigurationFile) parseTextFile(file ufs.File) error {
 	b := bytes.NewBuffer(nil)
-	s := bufio.NewScanner(file)
+	s := bufio.NewScanner(io.LimitReader(file, maxConfigFileSize))
+	s.Buffer(make([]byte, 0, 64*1024), maxTextScanTokenSize)
 	var replaced bool
 	for s.Scan() {
 		line := s.Bytes()
@@ -361,6 +457,12 @@ func (f *ConfigurationFile) parseTextFile(file ufs.File) error {
 			b.Write(line)
 		}
 		b.WriteByte('\n')
+		if b.Len() > maxConfigFileSize {
+			return fmt.Errorf("parser: refusing to write configuration file %q: result exceeds limit of %d bytes", f.FileName, maxConfigFileSize)
+		}
+	}
+	if err := s.Err(); err != nil {
+		return fmt.Errorf("parser: failed to scan text file for configuration update: %w", err)
 	}
 
 	if _, err := file.Seek(0, io.SeekStart); err != nil {
@@ -401,7 +503,7 @@ func (f *ConfigurationFile) parseTextFile(file ufs.File) error {
 // the value was escaped or not to begin with before setting it, which I suppose
 // can work but jesus that is going to be some annoyingly complicated logic?
 func (f *ConfigurationFile) parsePropertiesFile(file ufs.File) error {
-	b, err := io.ReadAll(file)
+	b, err := io.ReadAll(io.LimitReader(file, maxConfigFileSize))
 	if err != nil {
 		return err
 	}
@@ -464,6 +566,10 @@ func (f *ConfigurationFile) parsePropertiesFile(file ufs.File) error {
 		return err
 	}
 	if err := file.Truncate(0); err != nil {
+		return err
+	}
+
+	if err := refuseOversizedWrite(f.FileName, s.Len()); err != nil {
 		return err
 	}
 
