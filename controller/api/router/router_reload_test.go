@@ -44,6 +44,7 @@ func TestPostReloadEmptyDirectories(t *testing.T) {
 			Blueprints: blueprints,
 			Software:   softwareDir,
 		},
+		Registry: config.RegistryConfiguration{Storage: t.TempDir()},
 	})
 	t.Cleanup(func() { config.SetForTest(prev) })
 
@@ -90,6 +91,7 @@ func TestPostReloadReportsSkippedFiles(t *testing.T) {
 			Blueprints: blueprints,
 			Software:   softwareDir,
 		},
+		Registry: config.RegistryConfiguration{Storage: t.TempDir()},
 	})
 	t.Cleanup(func() { config.SetForTest(prev) })
 
@@ -161,6 +163,7 @@ state:
 			Blueprints: blueprints,
 			Software:   softwareDir,
 		},
+		Registry: config.RegistryConfiguration{Storage: t.TempDir()},
 	})
 	t.Cleanup(func() { config.SetForTest(prev) })
 
