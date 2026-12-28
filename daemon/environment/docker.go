@@ -16,20 +16,19 @@ import (
 	"github.com/protoxon/sls/daemon/config"
 )
 
-var (
-	_conce  sync.Once
-	_client *client.Client
-)
+var dockerClient = sync.OnceValues(func() (*client.Client, error) {
+	cli, err := client.New(client.FromEnv)
+	if err != nil {
+		return nil, errors.Wrap(err, "environment/docker: could not create client")
+	}
+	return cli, nil
+})
 
 // Docker returns a docker client to be used throughout the codebase. Once a
 // client has been created it will be returned for all subsequent calls to this
 // function.
 func Docker() (*client.Client, error) {
-	var err error
-	_conce.Do(func() {
-		_client, err = client.New(client.FromEnv)
-	})
-	return _client, errors.Wrap(err, "environment/docker: could not create client")
+	return dockerClient()
 }
 
 // ConfigureDocker configures the required network for the docker environment.

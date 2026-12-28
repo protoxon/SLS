@@ -111,6 +111,16 @@ func (e *Environment) SetStream(s *client.HijackedResponse) {
 	e.mu.Unlock()
 }
 
+// clearStream clears e.stream only if it still points to target, avoiding
+// clearing a newer stream set by a subsequent Attach.
+func (e *Environment) clearStream(target *client.HijackedResponse) {
+	e.mu.Lock()
+	if e.stream == target {
+		e.stream = nil
+	}
+	e.mu.Unlock()
+}
+
 // closeStream detaches and closes the currently attached stream, if any.
 func (e *Environment) closeStream() {
 	e.mu.Lock()

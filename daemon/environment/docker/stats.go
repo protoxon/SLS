@@ -60,7 +60,7 @@ func (e *Environment) pollResources(ctx context.Context) error {
 		default:
 			var v container.StatsResponse
 			if err := dec.Decode(&v); err != nil {
-				if err != io.EOF && !errors.Is(err, context.Canceled) {
+				if !errors.Is(err, io.EOF) && !errors.Is(err, context.Canceled) {
 					e.log().WithField("error", err).Warn("error while processing Docker stats output for container")
 				} else {
 					e.log().Debug("io.EOF encountered during stats decode, stopping polling...")
