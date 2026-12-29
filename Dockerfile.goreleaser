@@ -1,0 +1,13 @@
+# syntax=docker/dockerfile:1
+# Release image: copy the Linux binaries GoReleaser already built.
+FROM alpine:3.21 AS assets
+RUN apk add --no-cache mailcap \
+    && echo 'ID="distroless"' > /etc/os-release
+
+FROM gcr.io/distroless/static:latest
+ARG TARGETPLATFORM
+COPY --from=assets /etc/os-release /etc/os-release
+COPY --from=assets /etc/mime.types /etc/mime.types
+COPY $TARGETPLATFORM/sls /usr/bin/sls
+ENTRYPOINT ["/usr/bin/sls"]
+CMD ["--help"]

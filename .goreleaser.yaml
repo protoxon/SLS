@@ -1,0 +1,81 @@
+version: 2
+
+project_name: sls
+
+before:
+  hooks:
+    - go mod download
+
+builds:
+  - id: sls
+    main: ./cmd/sls
+    binary: sls
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w
+      - -X github.com/protoxon/sls/internal/version.Version={{ .Version }}
+      - -X github.com/protoxon/sls/internal/version.GitCommit={{ .ShortCommit }}
+      - -X github.com/protoxon/sls/internal/version.BuildDate={{ .CommitDate }}
+
+archives:
+  - id: sls
+    ids:
+      - sls
+    formats:
+      - binary
+    name_template: >-
+      {{- if eq .Os "darwin" -}}
+      sls-cli-macos-{{ .Arch }}
+      {{- else if eq .Os "windows" -}}
+      sls-cli-windows-{{ .Arch }}
+      {{- else -}}
+      sls-{{ .Os }}-{{ .Arch }}
+      {{- end -}}
+
+checksum:
+  name_template: checksums.txt
+  extra_files:
+    - glob: scripts/install-linux.sh
+    - glob: scripts/install-macos.sh
+    - glob: scripts/install-windows.ps1
+
+release:
+  github:
+    owner: protoxon
+    name: SLS
+  prerelease: auto
+  make_latest: "{{ if .Prerelease }}false{{ else }}true{{ end }}"
+  extra_files:
+    - glob: scripts/install-linux.sh
+    - glob: scripts/install-macos.sh
+    - glob: scripts/install-windows.ps1
+
+dockers_v2:
+  - id: sls
+    ids:
+      - sls
+    dockerfile: Dockerfile.goreleaser
+    images:
+      - ghcr.io/protoxon/sls
+    tags:
+      - "{{ .Tag }}"
+      - "{{ .Version }}"
+      - "{{ .Major }}.{{ .Minor }}"
+      - "{{ if and (not .Prerelease) (not .IsSnapshot) }}latest{{ end }}"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+
+changelog:
+  use: github
+  sort: asc

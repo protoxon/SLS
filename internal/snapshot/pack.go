@@ -4,12 +4,18 @@ import (
 	"context"
 	"encoding/json"
 
+	"path/filepath"
+
 	"emperror.dev/errors"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+	"github.com/protoxon/sls/internal/volume"
 	oras "oras.land/oras-go/v2"
 	"oras.land/oras-go/v2/content"
-	"github.com/protoxon/sls/internal/volume"
 )
+
+func targetDir(root, name string) string {
+	return filepath.Join(root, name)
+}
 
 // Pack packs each target directory of regular files and writes a snapshot
 // manifest whose layers are those volume blobs. cfg.Targets[i].Name is the

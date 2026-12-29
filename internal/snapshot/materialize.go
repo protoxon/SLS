@@ -1,3 +1,5 @@
+//go:build unix
+
 package snapshot
 
 import (
@@ -9,9 +11,9 @@ import (
 	"emperror.dev/errors"
 	"github.com/opencontainers/go-digest"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+	"github.com/protoxon/sls/internal/volume"
 	"golang.org/x/sys/unix"
 	"oras.land/oras-go/v2/content"
-	"github.com/protoxon/sls/internal/volume"
 )
 
 const manifestName = "manifest.json"
@@ -174,8 +176,4 @@ func writeManifest(root string, cfg Config) error {
 		return errors.Wrap(err, "failed to replace snapshot manifest")
 	}
 	return nil
-}
-
-func targetDir(root, name string) string {
-	return filepath.Join(root, name)
 }

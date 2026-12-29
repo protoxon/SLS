@@ -27,4 +27,5 @@ __*
 *.so
 /bin/
 /sls
+/dist/
 

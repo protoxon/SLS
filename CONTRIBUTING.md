@@ -24,7 +24,7 @@ Fork the repository and create a branch for your change. Names like `fix/...` or
 
 Match the style of the surrounding code, and run `gofmt` on Go files you touch. Add or update tests when the change affects behavior, then run `go test ./...` before you open the pull request.
 
-Open the pull request against `dev`. Summarize what changed and why, and link any related issues. Proofread the description and the diff yourself, and fix typos or leftover debug code before asking for review.
+Open the pull request against `main`. Summarize what changed and why, and link any related issues. Proofread the description and the diff yourself, and fix typos or leftover debug code before asking for review.
 
 ## Development
 

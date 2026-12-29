@@ -1,3 +1,5 @@
+//go:build unix
+
 package snapshot
 
 import (
@@ -6,8 +8,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"oras.land/oras-go/v2/content/memory"
 	"github.com/protoxon/sls/internal/volume"
+	"oras.land/oras-go/v2/content/memory"
 )
 
 func TestPackAndMaterializeRoundTrip(t *testing.T) {
