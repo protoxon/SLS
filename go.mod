@@ -32,7 +32,7 @@ require (
 	github.com/grokify/coreforge v0.6.0
 	github.com/jotfs/fastcdc-go v0.2.0
 	github.com/klauspost/compress v1.19.2
-	github.com/magiconair/properties v1.18.11
+	github.com/magiconair/properties v1.19.0
 	github.com/mattn/go-colorable v0.1.15
 	github.com/mattn/go-isatty v0.0.21
 	github.com/mitchellh/colorstring v0.0.0-20190213212951-d06e56a500db
