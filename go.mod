@@ -16,7 +16,7 @@ require (
 	github.com/charmbracelet/x/term v0.2.1
 	github.com/containerd/errdefs v1.0.0
 	github.com/containerd/platforms v0.2.1
-	github.com/creasty/defaults v1.8.0
+	github.com/creasty/defaults v1.11.1
 	github.com/distribution/distribution/v3 v3.1.1
 	github.com/distribution/reference v0.6.0
 	github.com/fatih/color v1.19.0
