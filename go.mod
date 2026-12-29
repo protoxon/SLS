@@ -34,7 +34,7 @@ require (
 	github.com/klauspost/compress v1.19.2
 	github.com/magiconair/properties v1.18.11
 	github.com/mattn/go-colorable v0.1.15
-	github.com/mattn/go-isatty v0.0.21
+	github.com/mattn/go-isatty v0.0.24
 	github.com/mitchellh/colorstring v0.0.0-20190213212951-d06e56a500db
 	github.com/moby/moby/api v1.57.1
 	github.com/moby/moby/client v0.6.4
