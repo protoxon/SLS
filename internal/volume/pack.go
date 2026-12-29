@@ -12,10 +12,10 @@ import (
 	"emperror.dev/errors"
 	"github.com/opencontainers/go-digest"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+	"github.com/protoxon/sls/internal/volume/compress"
 	oras "oras.land/oras-go/v2"
 	"oras.land/oras-go/v2/content"
 	"oras.land/oras-go/v2/errdef"
-	"github.com/protoxon/sls/internal/volume/compress"
 )
 
 // PackOptions controls how a volume tree is packed.

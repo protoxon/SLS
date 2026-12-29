@@ -7,10 +7,10 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"oras.land/oras-go/v2/registry/remote/auth"
-	"oras.land/oras-go/v2/registry/remote/retry"
 	"github.com/protoxon/sls/daemon/config"
 	"github.com/protoxon/sls/internal/httpunix"
+	"oras.land/oras-go/v2/registry/remote/auth"
+	"oras.land/oras-go/v2/registry/remote/retry"
 )
 
 func TestRepositoryUsesPeerSocketForRemoteHost(t *testing.T) {

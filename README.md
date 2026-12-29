@@ -26,6 +26,36 @@ From a single [Blueprint](https://protoxon.github.io/sls-docs/guide/blueprints/i
 
 `sls run -dev` runs the controller and a daemon in one process on a single machine. Docker and `CAP_SYS_ADMIN` are still required. To add machines, run `sls run controller` on its own and point each `sls run daemon` at it with its own `remote.url` and node token. The CLI talks to the controller admin socket with `sls --socket <path>`.
 
+## Install
+
+These commands install the `sls` binary. They do not start the control plane.
+
+Linux:
+
+```bash
+curl -fsSL https://github.com/protoxon/SLS/releases/latest/download/install-linux.sh | bash
+```
+
+macOS, CLI only:
+
+```bash
+curl -fsSL https://github.com/protoxon/SLS/releases/latest/download/install-macos.sh | bash
+```
+
+Windows, CLI only:
+
+```powershell
+irm https://github.com/protoxon/SLS/releases/latest/download/install-windows.ps1 | iex
+```
+
+On Linux, start a local control plane with `sudo sls run --dev`. That needs Docker and `CAP_SYS_ADMIN`. On macOS and Windows, use the CLI to manage a remote Controller with `sls login`.
+
+Docker images:
+
+* `ghcr.io/protoxon/sls:latest` is the newest stable release.
+* `ghcr.io/protoxon/sls:nightly` is the current `main` build.
+* `ghcr.io/protoxon/sls:v0.3.0` is an exact release.
+
 Related projects, maintained in their own repositories:
 
 * [**S4J**](https://protoxon.github.io/sls-docs/reference/api/): A **Java API wrapper** for the SLS API.

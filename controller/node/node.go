@@ -6,13 +6,13 @@ import (
 	"time"
 
 	"emperror.dev/errors"
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 	"github.com/protoxon/sls/controller/client"
 	"github.com/protoxon/sls/controller/internal/database"
 	"github.com/protoxon/sls/controller/models"
 	"github.com/protoxon/sls/controller/node/allocator"
 	"github.com/protoxon/sls/internal/api"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type Node struct {

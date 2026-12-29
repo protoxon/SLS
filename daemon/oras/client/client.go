@@ -7,12 +7,12 @@ import (
 
 	"emperror.dev/errors"
 	"github.com/google/go-containerregistry/pkg/name"
+	"github.com/protoxon/sls/daemon/config"
+	"github.com/protoxon/sls/internal/httpunix"
 	"oras.land/oras-go/v2/registry/remote"
 	"oras.land/oras-go/v2/registry/remote/auth"
 	"oras.land/oras-go/v2/registry/remote/credentials"
 	"oras.land/oras-go/v2/registry/remote/retry"
-	"github.com/protoxon/sls/daemon/config"
-	"github.com/protoxon/sls/internal/httpunix"
 )
 
 // ProbeTimeout is the HTTP deadline for a create-time tag resolve.

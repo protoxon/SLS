@@ -40,10 +40,8 @@ func GetConfigFiles(sw *software.Software, bp *blueprint.Blueprint, overrideConf
 			addLayer(fileName, configFile.Parser, configFile.Find)
 		}
 	}
-	if overrideConfigs != nil {
-		for fileName, configFile := range overrideConfigs {
-			addLayer(fileName, configFile.Parser, configFile.Find)
-		}
+	for fileName, configFile := range overrideConfigs {
+		addLayer(fileName, configFile.Parser, configFile.Find)
 	}
 
 	configFiles := make([]process.ConfigurationFile, 0, len(order))

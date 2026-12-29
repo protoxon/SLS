@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 	"github.com/protoxon/sls/controller/api/router/middleware"
 	"github.com/protoxon/sls/controller/client"
 	"github.com/protoxon/sls/controller/models"
@@ -16,6 +15,7 @@ import (
 	"github.com/protoxon/sls/controller/software"
 	"github.com/protoxon/sls/internal/api"
 	"github.com/protoxon/sls/internal/httperror"
+	"gorm.io/gorm"
 )
 
 func (r *Router) postCreateServer(c *gin.Context) {

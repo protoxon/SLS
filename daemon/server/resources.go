@@ -1,7 +1,6 @@
 package server
 
 import (
-	"sync"
 	"sync/atomic"
 
 	"github.com/protoxon/sls/daemon/system"
@@ -12,8 +11,6 @@ import (
 // should obviously expect memory and CPU usage to be 0. However, disk will always be returned
 // since that is not dependent on the server being running to collect that data.
 type ResourceUsage struct {
-	mu sync.RWMutex
-
 	// Embed the current environment stats into this server specific resource usage struct.
 	stats.Stats
 
@@ -36,29 +33,29 @@ type ResourceUsage struct {
 // Proc returns the current resource usage stats for the server instance. This returns
 // a copy of the tracked resources.
 func (s *Server) Proc() ResourceUsage {
-	s.resources.mu.Lock()
-	defer s.resources.mu.Unlock()
+	s.resourcesMu.Lock()
+	defer s.resourcesMu.Unlock()
 	s.resources.MaxDisk = s.Filesystem().MaxDisk()
 	// Store the updated disk usage when requesting process usage.
 	atomic.StoreInt64(&s.resources.Disk, s.Filesystem().CachedUsage())
 	// Get the physical disk usage
 	atomic.StoreInt64(&s.resources.Overlay, s.Filesystem().Overlay().CachedUsage())
-	//goland:noinspection GoVetCopyLock
 	return s.resources
 }
 
-// UpdateStats updates the current stats for the server's resource usage.
-func (ru *ResourceUsage) UpdateStats(next stats.Stats) {
-	ru.mu.Lock()
-	ru.Stats = next
-	ru.mu.Unlock()
+// updateStats updates the current stats for the server's resource usage.
+func (s *Server) updateStats(next stats.Stats) {
+	s.resourcesMu.Lock()
+	s.resources.Stats = next
+	s.resourcesMu.Unlock()
 }
 
-// Reset resets the usages values to zero, used when a server is stopped to ensure we don't hold
+// resetStats resets the usages values to zero, used when a server is stopped to ensure we don't hold
 // onto any values incorrectly.
-func (ru *ResourceUsage) Reset() {
-	ru.mu.Lock()
-	defer ru.mu.Unlock()
+func (s *Server) resetStats() {
+	s.resourcesMu.Lock()
+	defer s.resourcesMu.Unlock()
+	ru := &s.resources
 
 	ru.Memory = 0
 	ru.CpuAbsolute = 0

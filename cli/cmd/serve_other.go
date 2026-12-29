@@ -3,8 +3,8 @@
 package cmd
 
 import (
-	"github.com/spf13/cobra"
 	controllercmd "github.com/protoxon/sls/controller/cmd"
+	"github.com/spf13/cobra"
 )
 
 func init() {

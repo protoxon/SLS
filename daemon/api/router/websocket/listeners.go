@@ -54,22 +54,25 @@ func (h *Handler) listenForServerEvents(ctx context.Context) error {
 		cancel()
 	}
 
+listen:
 	for {
 		select {
 		case <-ctx.Done():
-			break
+			break listen
 		case b := <-logOutput:
 			sendErr := h.SendJson(Message{Event: server.ConsoleOutputEvent, Args: []string{string(b)}})
 			if sendErr == nil {
 				continue
 			}
 			onError(server.ConsoleOutputEvent, sendErr)
+			break listen
 		case b := <-installOutput:
 			sendErr := h.SendJson(Message{Event: server.InstallOutputEvent, Args: []string{string(b)}})
 			if sendErr == nil {
 				continue
 			}
 			onError(server.InstallOutputEvent, sendErr)
+			break listen
 		case b := <-eventChan:
 			var e events.Event
 			if err := events.DecodeTo(b, &e); err != nil {
@@ -95,8 +98,8 @@ func (h *Handler) listenForServerEvents(ctx context.Context) error {
 				}
 			}
 			onError(string(message.Event), sendErr)
+			break listen
 		}
-		break
 	}
 
 	// These functions will automatically close the channel if it hasn't been already.

@@ -228,7 +228,7 @@ func (e *Environment) WaitForStop(ctx context.Context, duration time.Duration, t
 
 	// We pass through the timed context for this stop action so that if one of the
 	// internal docker calls fails to ever finish before we've exhausted the time limit
-	// the resources get cleaned up, and the exection is stopped. If the process could
+	// the resources get cleaned up, and the execution is stopped. If the process could
 	// not be asked to stop for any reason, fall back to terminating it when allowed.
 	stopErr := make(chan error, 1)
 	go func() {

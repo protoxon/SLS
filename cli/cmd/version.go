@@ -1,8 +1,8 @@
 package cmd
 
 import (
-	"github.com/spf13/cobra"
 	"github.com/protoxon/sls/internal/version"
+	"github.com/spf13/cobra"
 )
 
 func newVersionCommand() *cobra.Command {

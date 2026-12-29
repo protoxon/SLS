@@ -5,11 +5,11 @@ import (
 
 	"emperror.dev/errors"
 	"github.com/glebarez/sqlite"
-	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
 	"github.com/protoxon/sls/controller/config"
 	"github.com/protoxon/sls/controller/models"
 	"github.com/protoxon/sls/controller/system"
+	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
 
 var (

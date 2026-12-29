@@ -5,8 +5,8 @@ import (
 	"strings"
 	"sync"
 
-	"oras.land/oras-go/v2/registry/remote/auth"
 	"github.com/protoxon/sls/daemon/models"
+	"oras.land/oras-go/v2/registry/remote/auth"
 )
 
 var remoteCredentials = newSnapshotStore()

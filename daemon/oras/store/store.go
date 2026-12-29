@@ -14,14 +14,14 @@ import (
 	"github.com/apex/log"
 	"github.com/opencontainers/go-digest"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
-	"oras.land/oras-go/v2/content"
-	"oras.land/oras-go/v2/errdef"
-	"oras.land/oras-go/v2/registry/remote"
-	"oras.land/oras-go/v2/registry/remote/errcode"
 	"github.com/protoxon/sls/daemon/config"
 	"github.com/protoxon/sls/daemon/oras/client"
 	"github.com/protoxon/sls/daemon/system"
 	"github.com/protoxon/sls/internal/volume"
+	"oras.land/oras-go/v2/content"
+	"oras.land/oras-go/v2/errdef"
+	"oras.land/oras-go/v2/registry/remote"
+	"oras.land/oras-go/v2/registry/remote/errcode"
 )
 
 const (

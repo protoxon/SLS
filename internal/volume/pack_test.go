@@ -15,9 +15,9 @@ import (
 	"time"
 
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+	"github.com/protoxon/sls/internal/volume/compress"
 	"oras.land/oras-go/v2/content"
 	"oras.land/oras-go/v2/content/memory"
-	"github.com/protoxon/sls/internal/volume/compress"
 )
 
 func testPackOpts() PackOptions {

@@ -8,8 +8,8 @@ import (
 
 	"github.com/apex/log"
 	"github.com/gin-gonic/gin"
-	"golang.org/x/time/rate"
 	"github.com/protoxon/sls/internal/httperror"
+	"golang.org/x/time/rate"
 )
 
 // Client rate limiter

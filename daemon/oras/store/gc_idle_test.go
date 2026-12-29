@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/opencontainers/go-digest"
-	"oras.land/oras-go/v2/content/memory"
 	"github.com/protoxon/sls/internal/volume"
+	"oras.land/oras-go/v2/content/memory"
 )
 
 func materializeText(t *testing.T, st *Store, body string) (digest.Digest, string) {

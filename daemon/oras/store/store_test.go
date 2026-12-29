@@ -14,32 +14,12 @@ import (
 	"time"
 
 	"github.com/opencontainers/go-digest"
+	"github.com/protoxon/sls/daemon/system"
+	"github.com/protoxon/sls/internal/volume"
 	"oras.land/oras-go/v2/content/memory"
 	"oras.land/oras-go/v2/errdef"
 	"oras.land/oras-go/v2/registry/remote/errcode"
-	"github.com/protoxon/sls/daemon/system"
-	"github.com/protoxon/sls/internal/volume"
 )
-
-func packTree(t *testing.T, files map[string]string) (*memory.Store, volume.PackOptions) {
-	t.Helper()
-	src := t.TempDir()
-	for rel, body := range files {
-		p := filepath.Join(src, filepath.FromSlash(rel))
-		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	mem := memory.New()
-	opts := volume.PackOptions{LayerMaxBytes: 256, LayerMaxFiles: 8, RegistryMaxBytes: 1024}
-	if _, err := volume.Pack(context.Background(), mem, src, opts); err != nil {
-		t.Fatal(err)
-	}
-	return mem, opts
-}
 
 func TestMaterializeAndCASShare(t *testing.T) {
 	ctx := context.Background()

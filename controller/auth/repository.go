@@ -6,9 +6,9 @@ import (
 	"emperror.dev/errors"
 	"github.com/google/uuid"
 	"github.com/grokify/coreforge/identity/apikey"
-	"gorm.io/gorm"
 	"github.com/protoxon/sls/controller/internal/database"
 	"github.com/protoxon/sls/controller/models"
+	"gorm.io/gorm"
 )
 
 // repository handles storing and retrieving api keys from the gorm database

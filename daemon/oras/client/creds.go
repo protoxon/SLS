@@ -5,9 +5,9 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/protoxon/sls/daemon/config"
 	"oras.land/oras-go/v2/registry/remote/auth"
 	"oras.land/oras-go/v2/registry/remote/credentials"
-	"github.com/protoxon/sls/daemon/config"
 )
 
 // NewCredentialStore returns the node token for Controller's own host, then

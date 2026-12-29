@@ -12,11 +12,11 @@ import (
 	"sync"
 
 	"emperror.dev/errors"
+	"github.com/protoxon/sls/cli/api"
+	"github.com/protoxon/sls/cli/config"
 	"golang.org/x/term"
 	"oras.land/oras-go/v2/registry/remote/auth"
 	"oras.land/oras-go/v2/registry/remote/credentials"
-	"github.com/protoxon/sls/cli/api"
-	"github.com/protoxon/sls/cli/config"
 )
 
 type promptFunc func(ctx context.Context, serverAddress string) (auth.Credential, error)

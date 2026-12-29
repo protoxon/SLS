@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"emperror.dev/errors"
-	"oras.land/oras-go/v2/registry/remote/errcode"
 	"github.com/protoxon/sls/cli/config"
+	"oras.land/oras-go/v2/registry/remote/errcode"
 )
 
 func TestRepositoryName(t *testing.T) {

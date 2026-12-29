@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/protoxon/sls/cli/config"
 	"oras.land/oras-go/v2/registry/remote/auth"
 	"oras.land/oras-go/v2/registry/remote/credentials"
-	"github.com/protoxon/sls/cli/config"
 )
 
 func TestInteractivePromptReturnsError(t *testing.T) {

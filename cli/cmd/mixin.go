@@ -3,9 +3,9 @@ package cmd
 import (
 	"encoding/json"
 
-	"github.com/spf13/cobra"
 	"github.com/protoxon/sls/cli/api"
 	"github.com/protoxon/sls/cli/print"
+	"github.com/spf13/cobra"
 )
 
 func newMixinCommand() *cobra.Command {

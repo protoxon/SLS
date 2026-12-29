@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/spf13/cobra"
 	"github.com/protoxon/sls/cli/api"
 	"github.com/protoxon/sls/cli/config"
 	"github.com/protoxon/sls/cli/print"
+	"github.com/spf13/cobra"
 )
 
 func TestMatchServers(t *testing.T) {

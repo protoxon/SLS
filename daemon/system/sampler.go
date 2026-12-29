@@ -7,8 +7,8 @@ import (
 	"sync"
 	"time"
 
-	"golang.org/x/sys/unix"
 	"github.com/protoxon/sls/internal/api"
+	"golang.org/x/sys/unix"
 )
 
 const sampleInterval = time.Second

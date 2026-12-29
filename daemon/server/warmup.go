@@ -279,7 +279,11 @@ func (ip *InstallationProcess) prepareLifecyclePathWritable(ctx context.Context,
 	if err != nil {
 		return err
 	}
-	defer ip.removeNamedContainer(context.Background(), name)
+	defer func() {
+		if err := ip.removeNamedContainer(context.Background(), name); err != nil {
+			ip.Server.Log().WithField("container", name).WithField("error", err).Warn("failed to remove lifecycle permission helper container")
+		}
+	}()
 
 	if _, err := ip.client.ContainerStart(ctx, r.ID, client.ContainerStartOptions{}); err != nil {
 		return err

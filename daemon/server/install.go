@@ -415,7 +415,11 @@ func (ip *InstallationProcess) writeFailedInstallLog(ctx context.Context, contai
 // This grabs the logs from the process to store in the server configuration
 // directory, and then destroys the associated installation container.
 func (ip *InstallationProcess) AfterExecute(containerId string) error {
-	defer ip.RemoveContainer()
+	defer func() {
+		if err := ip.RemoveContainer(); err != nil {
+			ip.Server.Log().WithField("error", err).Warn("failed to remove installation container")
+		}
+	}()
 
 	ip.Server.Log().WithField("container_id", containerId).Debug("pulling installation logs for server")
 	reader, err := ip.client.ContainerLogs(ip.installContext(), containerId, client.ContainerLogsOptions{

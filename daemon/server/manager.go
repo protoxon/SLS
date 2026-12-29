@@ -475,8 +475,7 @@ func (m *Manager) Sync(ctx context.Context) error {
 		return err
 	}
 
-	diff := time.Now().Sub(start)
-	log.WithField("duration", fmt.Sprintf("%s", diff)).Info("finished processing server configurations")
+	log.WithField("duration", time.Since(start).String()).Info("finished processing server configurations")
 
 	return nil
 }
@@ -574,7 +573,7 @@ func (m *Manager) restore(ctx context.Context, s *Server, states map[string]stri
 	// Servers that do not persist should be deleted on daemon boot if they're offline.
 	if !s.persists {
 		if !r {
-			go s.Delete()
+			go s.deleteNonPersistent()
 			return
 		}
 		s.Log().Info("configuring server environment")

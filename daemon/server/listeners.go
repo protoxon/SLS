@@ -109,7 +109,7 @@ func (s *Server) StartEventListeners() {
 								s.Log().WithField("error", err).Warn("failed to decode server resource event")
 								return
 							}
-							s.resources.UpdateStats(sample.Data)
+							s.updateStats(sample.Data)
 							s.Events().Publish(StatsEvent, s.Proc())
 
 							// Check disk space limit if server is running and has a disk limit configured

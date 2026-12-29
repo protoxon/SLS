@@ -164,7 +164,7 @@ func (s *Server) HandlePowerAction(action PowerAction, waitSeconds ...int) error
 		if action == PowerActionStop {
 			// delete the server if it does not persist
 			if !s.persists {
-				go s.Delete()
+				go s.deleteNonPersistent()
 			}
 			return nil
 		}
@@ -188,7 +188,7 @@ func (s *Server) HandlePowerAction(action PowerAction, waitSeconds ...int) error
 		err := s.Environment.Terminate(s.Context(), "SIGKILL")
 		// If the server does not persist, delete it after termination
 		if err == nil && !s.persists {
-			go s.Delete()
+			go s.deleteNonPersistent()
 		}
 		return err
 	case PowerActionPause:

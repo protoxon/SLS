@@ -73,6 +73,7 @@ type Server struct {
 	// Events emitted by the server instance.
 	emitter *events.Bus
 
+	resourcesMu sync.Mutex
 	resources   ResourceUsage
 	Environment environment.ProcessEnvironment `json:"-"`
 
@@ -233,7 +234,7 @@ func (s *Server) OnStateChange() {
 	// Reset the resource usage to 0 when the process fully stops so that all the UI
 	// views in controller correctly display 0.
 	if st == environment.ProcessOfflineState {
-		s.resources.Reset()
+		s.resetStats()
 		s.Events().Publish(StatsEvent, s.Proc())
 	}
 
@@ -250,7 +251,7 @@ func (s *Server) OnStateChange() {
 	// This handles crashes, console stop commands, disk space limiter, and other edge cases
 	if st == environment.ProcessOfflineState {
 		if (prevState == environment.ProcessStartingState || prevState == environment.ProcessRunningState) && !s.persists && !s.ExecutingPowerAction() {
-			go s.Delete()
+			go s.deleteNonPersistent()
 			return
 		}
 	}
@@ -297,6 +298,14 @@ func (s *Server) CleanupForDestroy(reason string) {
 // Delete Deletes a server from the daemon and dissociate its objects.
 func (s *Server) Delete() error {
 	return s.delete("")
+}
+
+// deleteNonPersistent deletes a non-persistent server in the background and
+// logs any failure.
+func (s *Server) deleteNonPersistent() {
+	if err := s.Delete(); err != nil {
+		s.Log().WithField("error", err).Error("failed to delete non-persistent server")
+	}
 }
 
 // deleteAfterFailure deletes a non-persistent server that failed to start and

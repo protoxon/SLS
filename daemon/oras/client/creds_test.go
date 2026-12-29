@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"oras.land/oras-go/v2/registry/remote/auth"
 	"github.com/protoxon/sls/daemon/config"
 	"github.com/protoxon/sls/daemon/models"
+	"oras.land/oras-go/v2/registry/remote/auth"
 )
 
 func TestNormalizeRegistryHost(t *testing.T) {

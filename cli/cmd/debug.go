@@ -6,9 +6,9 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/spf13/cobra"
 	"github.com/protoxon/sls/cli/api"
 	"github.com/protoxon/sls/cli/print"
+	"github.com/spf13/cobra"
 )
 
 func newDebugCommand() *cobra.Command {
